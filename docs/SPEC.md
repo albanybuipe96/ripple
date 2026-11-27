@@ -5,16 +5,37 @@ package, no dependencies beyond the SDK.
 
 ## 1. Goal and rules
 
-A change in a value rebuilds only the widgets that show that value. Nothing else.
+**The goal is fewer *unnecessary* rebuilds at a lower total cost, not fewer
+rebuilds at any cost.** A rebuild avoided is worth nothing if the dependency
+tracking, memory allocation or scheduling needed to avoid it costs as much as
+the rebuild would have. Every feature must come out ahead against that
+baseline, or it does not go in.
 
-1. **Explicit.** You say what a widget watches. No hidden tracking in the core.
-   (An optional auto-tracking `Watch.auto` may come later, never required.)
-2. **Built on the framework's own parts.** `ValueNotifier`, `ListenableBuilder`,
-   `LayoutBuilder`. No streams, zero-cost when idle.
-3. **Equal means no change.** Setting an equal value does not notify.
-4. **Small.** No global store, dependency injection, code generation, routing or
+1. **Pay only for what you use.** A plain `Val` and a `Watch` cost about the same
+   as a bare `ValueNotifier` and `ValueListenableBuilder`: no extra object per
+   listener, no registry, no zone or global lookup on the hot path. Anything
+   more (select, combine, batch, async, persistence) is paid for only by the code
+   that asks for it.
+2. **Explicit.** You say what a widget watches. No hidden tracking in the core.
+   (An optional auto-tracking `Watch.auto` may come later, never required, and
+   only if the benchmarks show its cost is acceptable.)
+3. **Built on the framework's own parts.** `ValueNotifier`, `ListenableBuilder`,
+   `LayoutBuilder`. No streams in the core.
+4. **Equal means no change.** Setting an equal value does not notify. The check is
+   one `==` call, and can be switched off for types where `==` is costly.
+5. **Nothing is computed that nobody reads.** Derived values are lazy and hold
+   no subscriptions while they have no listeners.
+6. **Small.** No global store, dependency injection, code generation, routing or
    reducers.
-5. **Measured.** Every performance claim has a rebuild-count test or a benchmark.
+7. **Measured against the total.** Every performance claim is judged on the
+   whole cost, not on rebuild counts alone (see section 5).
+
+### 1.1 When not to use the clever parts
+`select`, `combine`, item-level watching and `batch` are tools for the case where
+a rebuild is *expensive* or *frequent*. For a small widget that changes rarely,
+a plain `Watch` is faster overall, because a selector adds an object, a
+comparison and a listener. The documentation says so, with the numbers, next to
+each feature, and the benchmark includes the "too small to be worth it" cases.
 
 ## 2. Pieces
 
@@ -99,12 +120,23 @@ test/  example/  benchmark/  docs/
 `publish_to: none` for now. `flutter_lints` plus stricter analysis options.
 
 ## 5. Proof of performance
-- **Rebuild-count tests**: for every widget, a test that changes value A and
-  asserts that the widget showing B did not rebuild.
-- **Benchmark app**: the same screens written with `setState`, `ripple`, Provider
-  and signals, comparing rebuild counts and frame times (profile mode, on device).
+Rebuild counts alone can be gamed, so every benchmark records the **total cost**:
+- **Rebuild-count tests**: changing value A must not rebuild the widget showing
+  B (correctness of the promise).
+- **Cost tests**: the same scenario against the plain baseline (`setState`,
+  bare `ValueNotifier` + `ValueListenableBuilder`, Provider, signals). Recorded
+  per scenario: frame build and raster time (profile mode, on device), object
+  allocations per update and per widget (Dart VM allocation profile), memory per
+  1,000 watchers, listener add/remove time, and the time for one update with 1,
+  10 and 1,000 listeners.
+- **Break-even cases**: for each feature, find where it stops paying (for
+  example, how expensive a subtree must be before `select` beats a plain
+  `Watch`) and publish the threshold.
 - **Rules for the code**: no allocation on the notify path; a single-listener
-  fast path; no streams or futures in the core.
+  fast path; no closures created per notify; no streams or futures in the core;
+  no global state touched on the plain path.
+- A feature that is slower in total than the baseline in its intended use is
+  redesigned or removed, even if it reduces rebuilds.
 
 ## 6. Milestones
 - **M0** Scaffold: `pubspec`, analysis options, CI (analyze + test), README.
