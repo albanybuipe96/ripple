@@ -1,0 +1,17 @@
+name: ripple
+description: A small, fast state-management package for Flutter, built on ValueNotifier, ListenableBuilder and LayoutBuilder.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
