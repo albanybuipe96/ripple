@@ -3,3 +3,7 @@
 /// A change in a value rebuilds only the widgets that show that value. See
 /// `docs/SPEC.md` for the design.
 library;
+
+export 'src/computed.dart';
+export 'src/signal.dart';
+export 'src/widgets/observer.dart';
