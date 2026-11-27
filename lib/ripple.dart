@@ -1,0 +1,5 @@
+/// A small, fast state-management package for Flutter.
+///
+/// A change in a value rebuilds only the widgets that show that value. See
+/// `docs/SPEC.md` for the design.
+library;
