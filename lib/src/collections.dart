@@ -251,8 +251,7 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
 /// Like [SignalList]: one notification per edit, none for edits that change
 /// nothing, and a read-only live [value]. [at] watches one key, and setting or
 /// removing that key tells only its watcher, in constant time.
-class SignalMap<K, V> extends BatchedNotifier
-    implements ReadSignal<Map<K, V>> {
+class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
   /// Creates a map holding a copy of [initial].
   SignalMap([Map<K, V> initial = const {}]) : _map = Map<K, V>.of(initial);
 
