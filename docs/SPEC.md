@@ -152,7 +152,10 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
 ## 6. Milestones
 - **M0** Scaffold: `pubspec`, analysis options, CI (analyze + test), README.
 - **M1** `Signal`, `ReadSignal`, `select`/`map`/`combine`, `batch`, `Observer`, tests.
-- **M2** Collections and item-level watching.
+- **M2** Collections and item-level watching. (Built: `SignalList`,
+  `SignalMap`, `SignalSet`; `at(i)`, `at(key)`, `has(item)` watch one slot,
+  edits to one slot tell one watcher in constant time; structural edits check
+  each watcher once.)
 - **M3** `Observer.select`, `ObserverAll`, `ObserverLayout`.
 - **M4** `AsyncSignal`, `Observer.async`, `fromStream`, `fromListenable`.
 - **M5** `Store`, `PersistedSignal`.
