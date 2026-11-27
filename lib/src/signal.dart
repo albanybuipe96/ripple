@@ -10,61 +10,21 @@ abstract interface class ReadSignal<T> implements ValueListenable<T> {
   int get version;
 }
 
-/// Holds a value and notifies its listeners when that value changes.
+/// The part of [Signal] that collections share: a version number and
+/// notifications that wait for the end of a [Batch].
 ///
-/// Setting a value equal to the current one does nothing: no notification and
-/// no version change. Equality is `==` unless [equals] is given.
-///
-/// Costs about the same as a bare `ValueNotifier`: one object, one value, one
-/// version number.
-class Signal<T> extends ChangeNotifier implements ReadSignal<T> {
-  /// Creates a signal holding [value].
-  ///
-  /// Give [equals] to decide when two values count as the same (for example
-  /// to compare lists by content, or to skip the check with `(a, b) => false`).
-  /// [label] only helps when debugging.
-  Signal(T value, {bool Function(T a, T b)? equals, this.label})
-      : _value = value,
-        _equals = equals;
-
-  /// A name for debugging.
-  final String? label;
-
-  final bool Function(T a, T b)? _equals;
-  T _value;
+/// Not exported from `package:ripple/ripple.dart`.
+abstract class BatchedNotifier extends ChangeNotifier {
   int _version = 0;
   bool _queued = false;
   bool _disposed = false;
 
-  @override
-  T get value => _value;
-
-  /// Sets the value; listeners hear about it only if it changed.
-  set value(T next) {
-    final eq = _equals;
-    if (eq == null ? _value == next : eq(_value, next)) return;
-    _value = next;
-    _changed();
-  }
-
-  /// The same as `signal.value = next`.
-  void set(T next) => value = next;
-
-  /// Sets the value from the current one: `count.update((n) => n + 1)`.
-  void update(T Function(T current) change) => value = change(_value);
-
-  /// Announces a change when the value was changed in place (for example a
-  /// list that was added to) and so cannot be told apart by `==`.
-  void notify() => _changed();
-
-  @override
+  /// Counts the changes so far.
   int get version => _version;
 
-  /// True while anything listens. For tests.
-  @visibleForTesting
-  bool get hasObservers => hasListeners;
-
-  void _changed() {
+  /// Records a change and tells listeners now, or at the end of the batch.
+  @protected
+  void changed() {
     _version++;
     if (Batch._depth == 0) {
       notifyListeners();
@@ -86,6 +46,55 @@ class Signal<T> extends ChangeNotifier implements ReadSignal<T> {
     _queued = false;
     super.dispose();
   }
+}
+
+/// Holds a value and notifies its listeners when that value changes.
+///
+/// Setting a value equal to the current one does nothing: no notification and
+/// no version change. Equality is `==` unless [equals] is given.
+///
+/// Costs about the same as a bare `ValueNotifier`: one object, one value, one
+/// version number.
+class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
+  /// Creates a signal holding [value].
+  ///
+  /// Give [equals] to decide when two values count as the same (for example
+  /// to compare lists by content, or to skip the check with `(a, b) => false`).
+  /// [label] only helps when debugging.
+  Signal(T value, {bool Function(T a, T b)? equals, this.label})
+      : _value = value,
+        _equals = equals;
+
+  /// A name for debugging.
+  final String? label;
+
+  final bool Function(T a, T b)? _equals;
+  T _value;
+
+  @override
+  T get value => _value;
+
+  /// Sets the value; listeners hear about it only if it changed.
+  set value(T next) {
+    final eq = _equals;
+    if (eq == null ? _value == next : eq(_value, next)) return;
+    _value = next;
+    changed();
+  }
+
+  /// The same as `signal.value = next`.
+  void set(T next) => value = next;
+
+  /// Sets the value from the current one: `count.update((n) => n + 1)`.
+  void update(T Function(T current) change) => value = change(_value);
+
+  /// Announces a change when the value was changed in place (for example a
+  /// list that was added to) and so cannot be told apart by `==`.
+  void notify() => changed();
+
+  /// True while anything listens. For tests.
+  @visibleForTesting
+  bool get hasObservers => hasListeners;
 
   @override
   String toString() => 'Signal${label == null ? '' : '($label)'}($_value)';
@@ -98,7 +107,7 @@ class Signal<T> extends ChangeNotifier implements ReadSignal<T> {
 /// set. Derived values read inside the batch are already up to date.
 abstract final class Batch {
   static int _depth = 0;
-  static final List<Signal<Object?>> _pending = <Signal<Object?>>[];
+  static final List<BatchedNotifier> _pending = <BatchedNotifier>[];
 
   /// Runs [body] and returns its result; notifications wait until it ends,
   /// even if it throws.
@@ -114,7 +123,7 @@ abstract final class Batch {
   static void _flush() {
     if (_pending.isEmpty) return;
     // Listeners may start batches of their own: work on a copy.
-    final list = List<Signal<Object?>>.of(_pending);
+    final list = List<BatchedNotifier>.of(_pending);
     _pending.clear();
     for (final signal in list) {
       signal._flush();
