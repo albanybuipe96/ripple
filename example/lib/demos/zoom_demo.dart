@@ -57,7 +57,8 @@ class _ZoomDemoState extends State<ZoomDemo> {
           const SizedBox(height: 8),
           Observer<String>(
             signal: label,
-            builder: (_, t, __) => Text('$t  (label built ${builtLabel.hit()}x)'),
+            builder: (_, t, __) =>
+                Text('$t  (label built ${builtLabel.hit()}x)'),
           ),
         ],
       );
