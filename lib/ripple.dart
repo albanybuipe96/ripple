@@ -4,6 +4,7 @@
 /// `docs/SPEC.md` for the design.
 library;
 
+export 'src/animation_signal.dart';
 export 'src/async_signal.dart';
 export 'src/collections.dart';
 export 'src/computed.dart';
