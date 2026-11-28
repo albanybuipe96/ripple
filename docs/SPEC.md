@@ -175,7 +175,7 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
 - **M6b** Local state (built): `Local<T>` owns one signal for a small piece of
   UI, `OwnsSignals` mixin for an existing `State`, `toggle` / `increment` /
   `decrement` on `Signal<bool>` / `Signal<int>`, and `Observer` and friends
-  accept any `ValueListenable`.
+  accept any `ValueListenable`. Also `setClamped`, `cycle`, `not()`.
 - **M7** Adopt in Paper Reader Phase 1 (zoom, page renderer) as a git dependency.
 
 ## 7. Open points
