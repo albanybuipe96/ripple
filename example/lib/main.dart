@@ -4,6 +4,7 @@ import 'demos/all_demo.dart';
 import 'demos/async_demo.dart';
 import 'demos/async_more_demo.dart';
 import 'demos/batch_demo.dart';
+import 'demos/countdown_demo.dart';
 import 'demos/counter_demo.dart';
 import 'demos/forms_history_demo.dart';
 import 'demos/four_more_demo.dart';
@@ -41,6 +42,7 @@ class ExampleApp extends StatelessWidget {
               PersistDemo(),
               ViewModelDemo(),
               FormsHistoryDemo(),
+              CountdownDemo(),
             ],
           ),
         ),
