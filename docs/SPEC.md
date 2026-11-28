@@ -170,7 +170,8 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
   (default 300 ms, zero = at once), `flush`, save on dispose, `watch` support,
   decode and write errors go to `onError`. The `shared_preferences` store is a
   later separate package.)
-- **M6** Example app and benchmark; README with numbers.
+- **M6** README with numbers. (Built. The example app and benchmarks came
+  earlier; `select` break-even and allocation counts are still unmeasured.)
 - **M6b** Local state (built): `Local<T>` owns one signal for a small piece of
   UI, `OwnsSignals` mixin for an existing `State`, `toggle` / `increment` /
   `decrement` on `Signal<bool>` / `Signal<int>`, and `Observer` and friends
