@@ -236,3 +236,5 @@ Only debug builds call the observer; the hooks are compiled out of profile and r
 `'$count'` on a `Signal` gives its value (`5`), so `Text('$count')` works inside an `Observer` builder. Outside one it is just a read and will not update by itself.
 
 `Local<T>.shared(signal, builder: ...)` shows a signal you made and change from elsewhere, as in the counter demo. `Local` never disposes it; whoever made it does.
+
+In a `State` (with `OwnsSignals`) or a `ViewModel`, `late final count = signal(0);` makes a signal that is disposed with its owner. It is `own(Signal(0))` without the constructor.

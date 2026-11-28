@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../owned.dart';
+import '../signal.dart';
 
 /// The home of one screen's state and the code that changes it.
 ///
@@ -35,6 +36,17 @@ abstract class ViewModel {
   /// Use it in `late final` fields (a plain field initializer cannot call it).
   T own<T extends Object>(T resource) =>
       _owned.add(resource, owner: 'a ViewModel');
+
+  /// Makes a [Signal] holding [value], owned like [own]: disposed with this
+  /// ViewModel, newest first. `late final count = signal(0);` is
+  /// `late final count = own(Signal(0));`. For a nullable value give the type:
+  /// `signal<int?>(null)`.
+  Signal<T> signal<T>(
+    T value, {
+    bool Function(T a, T b)? equals,
+    String? label,
+  }) =>
+      own(Signal<T>(value, equals: equals, label: label));
 
   /// Disposes everything owned, newest first. Safe to call more than once.
   /// Override to add work, and call `super.dispose()`.

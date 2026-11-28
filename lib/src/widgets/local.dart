@@ -157,6 +157,17 @@ mixin OwnsSignals<W extends StatefulWidget> on State<W> {
   /// Registers [resource] to be disposed with this `State` and returns it.
   T own<T extends Object>(T resource) => _owned.add(resource, owner: 'a State');
 
+  /// Makes a [Signal] holding [value], owned like [own]: disposed with this
+  /// `State`, newest first. `late final count = signal(0);` is
+  /// `late final count = own(Signal(0));`. For a nullable value give the type:
+  /// `signal<int?>(null)`.
+  Signal<T> signal<T>(
+    T value, {
+    bool Function(T a, T b)? equals,
+    String? label,
+  }) =>
+      own(Signal<T>(value, equals: equals, label: label));
+
   @override
   void dispose() {
     _owned.disposeAll();
