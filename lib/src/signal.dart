@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'debug.dart';
+import 'tracking.dart';
 
 /// Something with a current value that can be listened to.
 ///
@@ -74,7 +75,10 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
   T _value;
 
   @override
-  T get value => _value;
+  T get value {
+    if (kDebugMode) Tracking.read(this);
+    return _value;
+  }
 
   /// Sets the value; listeners hear about it only if it changed.
   set value(T next) {
@@ -83,6 +87,13 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
     final from = _value;
     _value = next;
     if (kDebugMode) {
+      if (Tracking.computing) {
+        Tracking.warn(
+          '${Tracking.describe(this)} was changed while a Computed was '
+          'computing. A Computed function must only read signals; do the '
+          'change in an Effect or an event handler.',
+        );
+      }
       Ripple.observer?.onChange(Ripple.nameOf(this, label), from, next);
     }
     changed();
@@ -176,7 +187,12 @@ class Effect {
     bool immediate = false,
     this.onError,
     this.label,
-  })  : _sources = List<Listenable>.of(sources, growable: false),
+  })  : assert(
+          sources.isNotEmpty,
+          'An Effect with no sources would never run. Pass the signals it '
+          'should react to.',
+        ),
+        _sources = List<Listenable>.of(sources, growable: false),
         _body = run {
     for (final source in _sources) {
       source.addListener(_onSource);
