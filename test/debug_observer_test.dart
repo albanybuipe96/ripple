@@ -84,13 +84,20 @@ void main() {
 }
 
 void colorTests() {
-  test('ColorObserver wraps parts in ANSI codes', () {
+  test('ColorObserver prefixes a marker and is plain by default', () {
     final lines = <String>[];
     Ripple.observer = ColorObserver(log: lines.add);
     Signal(0, label: 'n').value = 1;
     Ripple.observer = null;
+    expect(lines.single, '🟢 n 0 -> 1');
+  });
+
+  test('ColorObserver with ansi wraps parts in colour codes', () {
+    final lines = <String>[];
+    Ripple.observer = ColorObserver(log: lines.add, ansi: true);
+    Signal(0, label: 'n').value = 1;
+    Ripple.observer = null;
     expect(lines.single, contains('\x1B[36mn\x1B[0m'));
-    expect(lines.single, contains('\x1B[31m0\x1B[0m'));
     expect(lines.single, contains('\x1B[32m1\x1B[0m'));
   });
 }

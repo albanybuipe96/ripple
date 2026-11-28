@@ -83,56 +83,60 @@ abstract final class Ripple {
       '${source.runtimeType}#${identityHashCode(source).toRadixString(16)}';
 }
 
-/// Like [ConsoleObserver], but with ANSI colours: names in cyan, old values
-/// red and new values green, recomputes yellow, batches magenta, effects blue,
-/// async states in the colour of their state, errors bold red.
+/// Like [ConsoleObserver], but with a coloured marker in front of each line:
+/// 🟢 change, 🟡 recompute, 🟣 batch, 🔵 effect, 🔴 error, and for async
+/// 🟠 loading, 🟢 data, 🔴 failure.
 ///
-/// Works in terminals and in the debug consoles of VS Code and Android
-/// Studio. If colour codes show up as plain text in yours, use
-/// [ConsoleObserver].
+/// Emoji show in every console, including Android Studio's. With [ansi] true
+/// the text is coloured too (names cyan, old values red, new values green),
+/// for terminals and consoles that understand ANSI codes; in one that does
+/// not, such as Android Studio's Flutter console, the codes print as clutter.
 class ColorObserver extends RippleObserver {
   /// Prints with [log], which is `debugPrint` unless you give another.
-  const ColorObserver({this.log = _print});
+  const ColorObserver({this.log = _print, this.ansi = false});
 
   /// Where lines go.
   final void Function(String line) log;
 
+  /// Whether to colour the text with ANSI codes as well as the markers.
+  final bool ansi;
+
   static void _print(String line) => debugPrint(line);
 
-  static String _c(String code, Object? text) => '\x1B[${code}m$text\x1B[0m';
+  String _c(String code, Object? text) =>
+      ansi ? '\x1B[${code}m$text\x1B[0m' : '$text';
 
-  static String _name(String name) => _c('36', name);
+  String _name(String name) => _c('36', name);
 
   @override
   void onChange(String name, Object? from, Object? to) =>
-      log('${_name(name)} ${_c('31', from)} -> ${_c('32', to)}');
+      log('🟢 ${_name(name)} ${_c('31', from)} -> ${_c('32', to)}');
 
   @override
   void onRecompute(String name, {required bool changed}) => log(
-        '${_name(name)} ${_c('33', 'recomputed')} '
-        '${changed ? _c('32', 'changed') : _c('2', 'same')}',
+        '🟡 ${_name(name)} recomputed ${changed ? 'changed' : 'same'}',
       );
 
   @override
   void onBatch(int signals, int effects) =>
-      log(_c('35', 'batch: $signals signals, $effects effects'));
+      log('🟣 batch: $signals signals, $effects effects');
 
   @override
   void onEffect(String name, Duration took) =>
-      log('${_name(name)} ${_c('34', 'ran in ${took.inMicroseconds} us')}');
+      log('🔵 ${_name(name)} ran in ${took.inMicroseconds} us');
 
   @override
   void onAsync(String name, Object state) {
     final text = state.toString();
-    final code = text.startsWith('data')
-        ? '32'
+    final mark = text.startsWith('data')
+        ? '🟢'
         : text.startsWith('failure')
-            ? '31'
-            : '33';
-    log('${_name(name)} ${_c(code, text)}');
+            ? '🔴'
+            : '🟠';
+    log('$mark ${_name(name)} $text');
   }
 
   @override
   void onError(String name, Object error, StackTrace stackTrace) =>
-      log('${_name(name)} ${_c('1;31', 'threw: $error')}');
+      log('🔴 ${_name(name)} threw: $error');
 }
