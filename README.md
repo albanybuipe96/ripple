@@ -215,6 +215,7 @@ version, and listen to their sources only while something listens to them.
 | `Field<T>` / `Field.of` | value, lazy `error`, `isValid`, `touched`, `visibleError`, `isDirty`, `reset()` |
 | `Validators` | `required`, `minLength`, `maxLength`, `pattern`, `notNull`, `compose` |
 | `FieldGroup` | `isValid`, `isDirty`, `touchAll()`, `submit(onValid)`, `reset()` |
+| `CountdownSignal` | seconds left as a `ReadSignal<int>`: `start`, `pause`, `resume`, `reset`, `onDone`; owns one timer |
 | `HistorySignal<T>` | a `Signal` with `undo()`, `redo()`, `canUndo`, `canRedo`, `group`, `coalesce`, `maxLength` |
 
 `HistorySignal` is a separate class: a plain `Signal` has no history hooks and pays nothing for it.
