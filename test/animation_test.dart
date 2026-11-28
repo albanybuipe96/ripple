@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripple/ripple.dart';
@@ -114,7 +116,7 @@ void main() {
       final a = AnimationSignal(duration: ms100);
       final status = a.status;
       expect(status.value, AnimationStatus.dismissed);
-      a.forward();
+      unawaited(a.forward());
       await t.pump();
       expect(status.value, AnimationStatus.forward);
       await t.pump(const Duration(milliseconds: 200));
@@ -124,7 +126,7 @@ void main() {
 
     testWidgets('repeat, stop, reset and jumpTo', (t) async {
       final a = AnimationSignal(duration: ms100);
-      a.repeat(reverse: true);
+      unawaited(a.repeat(reverse: true));
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
       expect(a.isAnimating, isTrue);
