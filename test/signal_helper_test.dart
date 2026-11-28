@@ -41,12 +41,10 @@ void main() {
     expect(vm.picked.value, isNull);
     vm.picked.value = 3;
     expect(vm.picked.value, 3);
-    var calls = 0;
-    vm.count.addListener(() => calls++);
     vm.dispose();
     expect(vm.isDisposed, isTrue);
-    vm.count.value = 9; // a disposed signal no longer notifies
-    expect(calls, 0);
+    // a disposed signal cannot be changed any more
+    expect(() => vm.count.value = 9, throwsFlutterError);
   });
 
   testWidgets('OwnsSignals.signal makes signals disposed with the State',
@@ -56,12 +54,9 @@ void main() {
     expect(state.count.value, 1);
     state.items.value = [1];
     state.items.value = [2]; // same length: equal by the given test
-    var calls = 0;
-    state.count.addListener(() => calls++);
     state.count.value = 5;
-    expect(calls, 1);
+    expect(state.count.value, 5);
     await t.pumpWidget(const SizedBox());
-    state.count.value = 6;
-    expect(calls, 1);
+    expect(() => state.count.value = 6, throwsFlutterError);
   });
 }
