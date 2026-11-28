@@ -11,6 +11,7 @@ import 'demos/four_more_demo.dart';
 import 'demos/list_demo.dart';
 import 'demos/local_demo.dart';
 import 'demos/persist_demo.dart';
+import 'demos/signal_builder_demo.dart';
 import 'demos/viewmodel_demo.dart';
 import 'demos/zoom_demo.dart';
 
@@ -35,6 +36,7 @@ class ExampleApp extends StatelessWidget {
               BatchDemo(),
               ListDemo(),
               LocalDemo(),
+              SignalBuilderDemo(),
               AllDemo(),
               AsyncDemo(),
               AsyncMoreDemo(),

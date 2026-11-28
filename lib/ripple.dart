@@ -24,4 +24,5 @@ export 'src/text_signal.dart';
 export 'src/viewmodel/view_model.dart';
 export 'src/viewmodel/view_model_scope.dart';
 export 'src/widgets/local.dart';
+export 'src/widgets/signal_builder.dart';
 export 'src/widgets/observer.dart';
