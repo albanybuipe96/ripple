@@ -207,3 +207,14 @@ allocation on the notify path, no streams or futures in the core, nothing
 global on the plain path) and the milestones. Notifications are batched only
 when you ask (`Batch.run`); derived values are computed when read and cached by
 version, and listen to their sources only while something listens to them.
+
+## Forms and undo
+
+| Piece | What it gives you |
+| --- | --- |
+| `Field<T>` / `Field.of` | value, lazy `error`, `isValid`, `touched`, `visibleError`, `isDirty`, `reset()` |
+| `Validators` | `required`, `minLength`, `maxLength`, `pattern`, `notNull`, `compose` |
+| `FieldGroup` | `isValid`, `isDirty`, `touchAll()`, `submit(onValid)`, `reset()` |
+| `HistorySignal<T>` | a `Signal` with `undo()`, `redo()`, `canUndo`, `canRedo`, `group`, `coalesce`, `maxLength` |
+
+`HistorySignal` is a separate class: a plain `Signal` has no history hooks and pays nothing for it.

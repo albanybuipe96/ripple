@@ -47,7 +47,7 @@ class Field<T> {
   Computed<bool>? _valid;
   Computed<bool>? _dirty;
   Signal<bool>? _touched;
-  ReadSignal<String?>? _visible;
+  Computed<String?>? _visible;
 
   /// The current value.
   T get value => signal.value;
@@ -76,8 +76,8 @@ class Field<T> {
 
   /// The error, but only once the field has been touched: what to show under
   /// the input so it does not shout before the user has typed anything.
-  ReadSignal<String?> get visibleError => _visible ??= combine2<String?, bool,
-          String?>(error, touched, (e, t) => t ? e : null);
+  ReadSignal<String?> get visibleError => _visible ??=
+      combine2<String?, bool, String?>(error, touched, (e, t) => t ? e : null);
 
   /// Marks the field as touched.
   void markTouched() => _touchedSignal.value = true;
@@ -90,7 +90,7 @@ class Field<T> {
 
   /// Disposes what the field made, and its signal if it made it.
   void dispose() {
-    (_visible as Computed<String?>?)?.dispose();
+    _visible?.dispose();
     _valid?.dispose();
     _error?.dispose();
     _dirty?.dispose();
