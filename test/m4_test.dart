@@ -7,6 +7,12 @@ import 'package:ripple/ripple.dart';
 Widget host(Widget child) =>
     Directionality(textDirection: TextDirection.ltr, child: child);
 
+/// Lets finished futures deliver their results, then draws a frame.
+Future<void> flush(WidgetTester t) async {
+  await t.idle();
+  await t.pump();
+}
+
 void main() {
   group('AsyncSignal', () {
     test('goes from loading to data', () async {
@@ -197,14 +203,13 @@ void main() {
       )));
       expect(find.text('loading'), findsOneWidget);
       c[0].complete('A');
-      await t.pump();
+      await flush(t);
       expect(find.text('data A'), findsOneWidget);
-      final again = s.reload();
-      await t.pump();
+      unawaited(s.reload());
+      await flush(t);
       expect(find.text('data A'), findsOneWidget); // previous data kept
       c[1].completeError('nope');
-      await again;
-      await t.pump();
+      await flush(t);
       expect(find.text('error nope'), findsOneWidget);
       expect(n, 2);
     });
@@ -224,9 +229,9 @@ void main() {
         error: (_, e, __) => const Text('error'),
       )));
       c[0].complete(1);
-      await t.pump();
+      await flush(t);
       unawaited(s.reload());
-      await t.pump();
+      await flush(t);
       expect(find.text('loading'), findsOneWidget);
     });
   });
