@@ -162,14 +162,20 @@ class Effect {
     List<Listenable> sources,
     VoidCallback run, {
     bool immediate = false,
+    this.onError,
     this.label,
   })  : _sources = List<Listenable>.of(sources, growable: false),
         _body = run {
     for (final source in _sources) {
       source.addListener(_onSource);
     }
-    if (immediate) run();
+    if (immediate) _invoke();
   }
+
+  /// Told when [run] throws, instead of the error being reported through
+  /// `FlutterError.reportError`. Either way an error in one effect never stops
+  /// the others from running.
+  final void Function(Object error, StackTrace stackTrace)? onError;
 
   /// A name for debugging.
   final String? label;
@@ -186,14 +192,34 @@ class Effect {
       _queued = true;
       Batch._effects.add(this);
     } else {
-      _body();
+      _invoke();
     }
   }
 
   void _run() {
     if (!_queued) return;
     _queued = false;
-    if (!_disposed) _body();
+    if (!_disposed) _invoke();
+  }
+
+  void _invoke() {
+    try {
+      _body();
+    } catch (error, stackTrace) {
+      final handler = onError;
+      if (handler != null) {
+        handler(error, stackTrace);
+      } else {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'ripple',
+            context: ErrorDescription('while running an Effect'),
+          ),
+        );
+      }
+    }
   }
 
   /// Stops watching. Safe to call more than once.

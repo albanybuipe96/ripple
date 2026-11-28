@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../signal.dart';
+import 'codecs.dart';
 import 'store.dart';
 
 /// A [Signal] that keeps its value in a [Store].
@@ -40,6 +41,37 @@ class PersistedSignal<T> extends Signal<T> {
     addListener(_changed);
     ready = _load();
   }
+
+  /// Like the main constructor, with [encode] and [decode] taken from [codec]:
+  ///
+  /// ```dart
+  /// final zoom = PersistedSignal<double>.withCodec(
+  ///   store: store,
+  ///   key: 'zoom',
+  ///   initial: 1.0,
+  ///   codec: Codecs.number,
+  /// );
+  /// ```
+  PersistedSignal.withCodec({
+    required Store store,
+    required String key,
+    required T initial,
+    required TextCodec<T> codec,
+    Duration debounce = const Duration(milliseconds: 300),
+    void Function(Object error, StackTrace stackTrace)? onError,
+    bool Function(T a, T b)? equals,
+    String? label,
+  }) : this(
+          store: store,
+          key: key,
+          initial: initial,
+          encode: codec.encode,
+          decode: codec.decode,
+          debounce: debounce,
+          onError: onError,
+          equals: equals,
+          label: label,
+        );
 
   /// Where the value is kept.
   final Store store;
