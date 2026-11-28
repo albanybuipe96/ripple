@@ -26,6 +26,7 @@ class _OwnerState extends State<_Owner> with OwnsSignals<_Owner> {
 
 void main() {
   sharedTests();
+  createTests();
 
   group('Local', () {
     testWidgets('builds from the initial value and rebuilds on change',
@@ -285,6 +286,74 @@ void sharedTests() {
       )));
       await t.pumpWidget(host(const SizedBox()));
       expect(made.hasObservers, isFalse);
+    });
+  });
+}
+
+void createTests() {
+  group('Local.create', () {
+    testWidgets('makes the value once, when mounted, and rebuilds on change',
+        (t) async {
+      var made = 0;
+      late Signal<int> state;
+      await t.pumpWidget(host(Local<int>.create(
+        create: () => ++made * 10,
+        builder: (_, s, __) {
+          state = s;
+          return Text('${s.value}');
+        },
+      )));
+      expect(find.text('10'), findsOneWidget);
+      state.increment();
+      await t.pump();
+      expect(find.text('11'), findsOneWidget);
+      expect(made, 1);
+    });
+
+    testWidgets('a parent rebuild does not call create again', (t) async {
+      var made = 0;
+      final tick = Signal(0);
+      await t.pumpWidget(host(Observer<int>(
+        signal: tick,
+        builder: (_, __, ___) => Local<int>.create(
+          create: () => ++made,
+          builder: (_, s, __) => Text('${s.value}'),
+        ),
+      )));
+      tick.increment();
+      await t.pump();
+      expect(made, 1);
+    });
+
+    testWidgets('does not call create until the widget is built', (t) async {
+      var made = 0;
+      final show = Signal(false);
+      await t.pumpWidget(host(Observer<bool>(
+        signal: show,
+        builder: (_, on, __) => on
+            ? Local<int>.create(
+                create: () => ++made,
+                builder: (_, s, __) => Text('${s.value}'),
+              )
+            : const SizedBox(),
+      )));
+      expect(made, 0);
+      show.value = true;
+      await t.pump();
+      expect(made, 1);
+    });
+
+    testWidgets('disposes the signal it made', (t) async {
+      late Signal<int> state;
+      await t.pumpWidget(host(Local<int>.create(
+        create: () => 1,
+        builder: (_, s, __) {
+          state = s;
+          return const SizedBox();
+        },
+      )));
+      await t.pumpWidget(host(const SizedBox()));
+      expect(() => state.value = 2, throwsFlutterError);
     });
   });
 }

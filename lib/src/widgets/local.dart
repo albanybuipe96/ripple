@@ -41,7 +41,33 @@ class Local<T> extends StatefulWidget {
     required this.builder,
     this.equals,
     this.child,
-  }) : _shared = null;
+  })  : _shared = null,
+        _create = null;
+
+  /// Creates a widget that owns a signal whose starting value is made by
+  /// [create], when the widget enters the tree.
+  ///
+  /// Use it when the starting value costs something to make (parsing,
+  /// reading a large list), so the work happens when this widget is shown and
+  /// not when its parent builds the widget:
+  ///
+  /// ```dart
+  /// Local<List<Row>>.create(
+  ///   create: () => loadRows(),
+  ///   builder: (context, rows, child) => RowsView(rows.value),
+  /// )
+  /// ```
+  ///
+  /// [create] runs once; later changes to it are ignored.
+  const Local.create({
+    super.key,
+    required T Function() create,
+    required this.builder,
+    this.equals,
+    this.child,
+  })  : _create = create,
+        _shared = null,
+        initial = null;
 
   /// Creates a widget that shows [signal], which belongs to someone else.
   ///
@@ -67,11 +93,12 @@ class Local<T> extends StatefulWidget {
     required this.builder,
     this.child,
   })  : _shared = signal,
+        _create = null,
         initial = null,
         equals = null;
 
   /// The starting value of an owned signal. Read once; later changes to it
-  /// are ignored. Null for [Local.shared].
+  /// are ignored. Null for [Local.shared] and [Local.create].
   final T? initial;
 
   /// Builds the content from the signal.
@@ -85,6 +112,7 @@ class Local<T> extends StatefulWidget {
   final Widget? child;
 
   final Signal<T>? _shared;
+  final T Function()? _create;
 
   @override
   State<Local<T>> createState() => _LocalState<T>();
@@ -103,8 +131,13 @@ class _LocalState<T> extends State<Local<T>> {
   void _use(Local<T> w) {
     final shared = w._shared;
     _owns = shared == null;
-    // initial is T when owned, so the cast only unwraps the nullable field
-    _signal = shared ?? Signal<T>(w.initial as T, equals: w.equals);
+    // owned: the value comes from create, or else from initial, which is T
+    // then (the cast only unwraps the nullable field)
+    _signal = shared ??
+        Signal<T>(
+          w._create != null ? w._create() : w.initial as T,
+          equals: w.equals,
+        );
     _signal.addListener(_changed);
   }
 
