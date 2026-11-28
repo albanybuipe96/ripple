@@ -135,7 +135,7 @@ class _LocalState<T> extends State<Local<T>> {
     // then (the cast only unwraps the nullable field)
     _signal = shared ??
         Signal<T>(
-          w._create != null ? w._create!() : w.initial as T,
+          w._create != null ? w._create() : w.initial as T,
           equals: w.equals,
         );
     _signal.addListener(_changed);
