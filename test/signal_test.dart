@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ripple/ripple.dart';
 
 void main() {
+  toStringTests();
+
   group('Signal', () {
     test('notifies when the value changes', () {
       final s = Signal(0);
@@ -219,5 +221,13 @@ void main() {
       s.value = 3;
       expect(seen, [6, 8]);
     });
+  });
+}
+
+void toStringTests() {
+  test('toString is the value', () {
+    expect('${Signal(5)}', '5');
+    expect('${Signal('John Smith', label: 'name')}', 'John Smith');
+    expect('${Signal<int?>(null)}', 'null');
   });
 }
