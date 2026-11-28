@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'debug.dart';
 import 'signal.dart';
 
 /// A value derived from other signals that notifies only when its *result*
@@ -77,12 +78,21 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
       _value = next;
       _ready = true;
       _version++;
+      if (kDebugMode) {
+        Ripple.observer
+            ?.onRecompute(Ripple.nameOf(this, label), changed: true);
+      }
       return;
     }
     final eq = _equals;
-    if (!(eq == null ? _value == next : eq(_value, next))) {
+    final differs = !(eq == null ? _value == next : eq(_value, next));
+    if (differs) {
       _value = next;
       _version++;
+    }
+    if (kDebugMode) {
+      Ripple.observer
+          ?.onRecompute(Ripple.nameOf(this, label), changed: differs);
     }
   }
 
