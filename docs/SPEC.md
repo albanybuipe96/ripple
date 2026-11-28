@@ -163,7 +163,10 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
   `ListenableSignal` (the spec's `fromListenable`; a class, because Dart cannot
   add static members to `Signal` from another file). Stale results from a
   superseded load are ignored.
-- **M5** `Store`, `PersistedSignal`.
+- **M5** `Store`, `MemoryStore`, `PersistedSignal`. (Built. Debounced writes
+  (default 300 ms, zero = at once), `flush`, save on dispose, `watch` support,
+  decode and write errors go to `onError`. The `shared_preferences` store is a
+  later separate package.)
 - **M6** Example app and benchmark; README with numbers.
 - **M7** Adopt in Paper Reader Phase 1 (zoom, page renderer) as a git dependency.
 

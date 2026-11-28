@@ -5,6 +5,7 @@ import 'demos/async_demo.dart';
 import 'demos/batch_demo.dart';
 import 'demos/counter_demo.dart';
 import 'demos/list_demo.dart';
+import 'demos/persist_demo.dart';
 import 'demos/zoom_demo.dart';
 
 void main() => runApp(const ExampleApp());
@@ -29,6 +30,7 @@ class ExampleApp extends StatelessWidget {
               ListDemo(),
               AllDemo(),
               AsyncDemo(),
+              PersistDemo(),
             ],
           ),
         ),
