@@ -4,7 +4,7 @@
 //
 // Run with `flutter test benchmark`. Uses the VM service of the test process.
 import 'dart:developer' as dev;
-import 'dart:isolate';
+import 'dart:isolate' as iso;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +58,7 @@ void main() {
     final uri = info.serverWebSocketUri;
     if (uri == null) throw StateError('VM service is not available');
     service = await vmServiceConnectUri(uri.toString());
-    isolateId = dev.Service.getIsolateId(Isolate.current)!;
+    isolateId = dev.Service.getIsolateId(iso.Isolate.current)!;
   });
 
   tearDownAll(() async {
