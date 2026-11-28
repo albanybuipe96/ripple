@@ -170,7 +170,8 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
   (default 300 ms, zero = at once), `flush`, save on dispose, `watch` support,
   decode and write errors go to `onError`. The `shared_preferences` store is a
   later separate package.)
-- **M6** Example app and benchmark; README with numbers.
+- **M6** README with numbers. (Built. The example app and benchmarks came
+  earlier; `select` break-even and allocation counts are still unmeasured.)
 - **M7** Adopt in Paper Reader Phase 1 (zoom, page renderer) as a git dependency.
 
 ## 7. Open points
