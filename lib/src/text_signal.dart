@@ -19,6 +19,8 @@ import 'signal.dart';
 /// cursor, selecting) does not notify. [dispose] disposes the controller too.
 class TextSignal extends Signal<String> {
   /// Creates a text signal and its controller, starting at [initial].
+  // The controller needs the same text, so this cannot be a super parameter.
+  // ignore: use_super_parameters
   TextSignal([String initial = '', String? label])
       : controller = TextEditingController(text: initial),
         super(initial, label: label) {
