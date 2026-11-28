@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'demos/batch_demo.dart';
 import 'demos/counter_demo.dart';
