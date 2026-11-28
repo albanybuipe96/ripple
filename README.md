@@ -58,7 +58,9 @@ count.value++;                       // or count.update((n) => n + 1)
 | `AsyncSignal.watching` | a load that runs again when other signals change, with optional debounce |
 | `AsyncAction` | something the user does (save, send): running state, no double runs, errors kept |
 | `ListenableSignal` | any `Listenable` (a controller) as a signal |
-| `Store`, `MemoryStore`, `PersistedSignal` | values kept in storage, saved debounced |
+| `Store`, `MemoryStore`, `PersistedSignal`, `Codecs` | values kept in storage, saved debounced; ready-made codecs for numbers, bools, enums and JSON |
+| `debounced`, `throttled` | a signal that settles after quiet, or changes at most once per interval |
+| `TextSignal` | a text value and its `TextEditingController`, in step both ways |
 | `Local<T>` | state for one small piece of UI, owned and disposed by the widget |
 | `OwnsSignals` | `own(...)` inside an existing `State` |
 | `toggle()`, `increment()`, `decrement()` | shortcuts on `Signal<bool>` and `Signal<int>` |
