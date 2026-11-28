@@ -31,4 +31,5 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test benchmark
+      - run: flutter test benchmark/rebuild_benchmark_test.dart
+      - run: flutter test --enable-vmservice benchmark/memory_benchmark_test.dart
