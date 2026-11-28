@@ -4,7 +4,9 @@
 /// `docs/SPEC.md` for the design.
 library;
 
+export 'src/async_signal.dart';
 export 'src/collections.dart';
 export 'src/computed.dart';
+export 'src/listenable_signal.dart';
 export 'src/signal.dart' hide BatchedNotifier;
 export 'src/widgets/observer.dart';

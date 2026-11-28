@@ -159,7 +159,10 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
 - **M3** `Observer.select`, `ObserverAll`, `ObserverLayout`, `Effect`.
   (Built. `Effect` coalesces: several sources changed in one `Batch` run it
   once.)
-- **M4** `AsyncSignal`, `Observer.async`, `fromStream`, `fromListenable`.
+- **M4** `AsyncSignal`, `Observer.async`, `AsyncSignal.fromStream`,
+  `ListenableSignal` (the spec's `fromListenable`; a class, because Dart cannot
+  add static members to `Signal` from another file). Stale results from a
+  superseded load are ignored.
 - **M5** `Store`, `PersistedSignal`.
 - **M6** Example app and benchmark; README with numbers.
 - **M7** Adopt in Paper Reader Phase 1 (zoom, page renderer) as a git dependency.
