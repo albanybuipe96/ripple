@@ -156,7 +156,9 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
   `SignalMap`, `SignalSet`; `at(i)`, `at(key)`, `has(item)` watch one slot,
   edits to one slot tell one watcher in constant time; structural edits check
   each watcher once.)
-- **M3** `Observer.select`, `ObserverAll`, `ObserverLayout`.
+- **M3** `Observer.select`, `ObserverAll`, `ObserverLayout`, `Effect`.
+  (Built. `Effect` coalesces: several sources changed in one `Batch` run it
+  once.)
 - **M4** `AsyncSignal`, `Observer.async`, `fromStream`, `fromListenable`.
 - **M5** `Store`, `PersistedSignal`.
 - **M6** Example app and benchmark; README with numbers.
