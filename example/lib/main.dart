@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'demos/all_demo.dart';
+import 'demos/async_demo.dart';
 import 'demos/batch_demo.dart';
 import 'demos/counter_demo.dart';
 import 'demos/list_demo.dart';
@@ -27,6 +28,7 @@ class ExampleApp extends StatelessWidget {
               BatchDemo(),
               ListDemo(),
               AllDemo(),
+              AsyncDemo(),
             ],
           ),
         ),

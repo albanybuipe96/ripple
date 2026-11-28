@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../async_signal.dart';
 import '../signal.dart';
 
 /// Builds the content of an [Observer] from the signal's current [value].
@@ -54,6 +55,40 @@ class Observer<T> extends StatefulWidget {
         builder: builder,
         equals: equals,
         child: child,
+      );
+
+  /// Shows an [AsyncSignal] (or any signal of an [AsyncState]): [data] when
+  /// there is data, [loading] while it loads, [error] after a failure.
+  ///
+  /// While reloading, the previous data stays on screen through [data] unless
+  /// [keepPrevious] is false. Without [loading] a loading state shows nothing.
+  static Widget async<T>({
+    Key? key,
+    required ReadSignal<AsyncState<T>> signal,
+    required Widget Function(BuildContext context, T value) data,
+    required Widget Function(
+      BuildContext context,
+      Object error,
+      StackTrace stackTrace,
+    ) error,
+    Widget Function(BuildContext context)? loading,
+    Widget Function(BuildContext context)? idle,
+    bool keepPrevious = true,
+  }) =>
+      Observer<AsyncState<T>>(
+        key: key,
+        signal: signal,
+        builder: (context, state, _) => switch (state) {
+          AsyncData<T>(:final value) => data(context, value),
+          AsyncLoading<T>(:final previous) =>
+            keepPrevious && previous != null
+                ? data(context, previous)
+                : loading?.call(context) ?? const SizedBox.shrink(),
+          AsyncFailure<T>(error: final e, stackTrace: final st) =>
+            error(context, e, st),
+          AsyncIdle<T>() =>
+            (idle ?? loading)?.call(context) ?? const SizedBox.shrink(),
+        },
       );
 
   @override
