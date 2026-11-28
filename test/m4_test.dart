@@ -225,7 +225,7 @@ void main() {
       )));
       c[0].complete(1);
       await t.pump();
-      s.reload();
+      unawaited(s.reload());
       await t.pump();
       expect(find.text('loading'), findsOneWidget);
     });
