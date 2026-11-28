@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import 'debug.dart';
+import 'tracking.dart';
+
 /// Something with a current value that can be listened to.
 ///
 /// Implemented by [Signal] and `Computed`. [Observer] and the derived values
@@ -72,13 +75,27 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
   T _value;
 
   @override
-  T get value => _value;
+  T get value {
+    if (kDebugMode) Tracking.read(this);
+    return _value;
+  }
 
   /// Sets the value; listeners hear about it only if it changed.
   set value(T next) {
     final eq = _equals;
     if (eq == null ? _value == next : eq(_value, next)) return;
+    final from = _value;
     _value = next;
+    if (kDebugMode) {
+      if (Tracking.computing) {
+        Tracking.warn(
+          '${Tracking.describe(this)} was changed while a Computed was '
+          'computing. A Computed function must only read signals; do the '
+          'change in an Effect or an event handler.',
+        );
+      }
+      Ripple.observer?.onChange(Ripple.nameOf(this, label), from, next);
+    }
     changed();
   }
 
@@ -96,8 +113,12 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
   @visibleForTesting
   bool get hasObservers => hasListeners;
 
+  /// The value as text, so `'$count'` and `Text('$count')` show `5` and not
+  /// a description of the signal. Like reading [value], it does not make
+  /// anything rebuild by itself: use it inside an `Observer` builder.
+  /// (For a name in logs, give the signal a [label].)
   @override
-  String toString() => 'Signal${label == null ? '' : '($label)'}($_value)';
+  String toString() => '$_value';
 }
 
 /// Groups several changes into one notification cycle.
@@ -135,11 +156,13 @@ abstract final class Batch {
     } finally {
       _flushing = false;
     }
-    if (_effects.isEmpty) return;
     final effects = List<Effect>.of(_effects);
     _effects.clear();
     for (final effect in effects) {
       effect._run();
+    }
+    if (kDebugMode) {
+      Ripple.observer?.onBatch(list.length, effects.length);
     }
   }
 }
@@ -164,7 +187,12 @@ class Effect {
     bool immediate = false,
     this.onError,
     this.label,
-  })  : _sources = List<Listenable>.of(sources, growable: false),
+  })  : assert(
+          sources.isNotEmpty,
+          'An Effect with no sources would never run. Pass the signals it '
+          'should react to.',
+        ),
+        _sources = List<Listenable>.of(sources, growable: false),
         _body = run {
     for (final source in _sources) {
       source.addListener(_onSource);
@@ -203,9 +231,15 @@ class Effect {
   }
 
   void _invoke() {
+    final watcher = kDebugMode ? Ripple.observer : null;
+    final clock = watcher == null ? null : (Stopwatch()..start());
     try {
       _body();
+      if (watcher != null) {
+        watcher.onEffect(Ripple.nameOf(this, label), clock!.elapsed);
+      }
     } catch (error, stackTrace) {
+      watcher?.onError(Ripple.nameOf(this, label), error, stackTrace);
       final handler = onError;
       if (handler != null) {
         handler(error, stackTrace);

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'debug.dart';
 import 'signal.dart';
+import 'tracking.dart';
 
 /// Where an [AsyncSignal] stands: not started, loading, done or failed.
 ///
@@ -28,6 +30,9 @@ final class AsyncIdle<T> extends AsyncState<T> {
 
   @override
   T? get dataOrNull => null;
+
+  @override
+  String toString() => 'idle';
 }
 
 /// A load is running. [previous] is the last good data, if any.
@@ -40,6 +45,9 @@ final class AsyncLoading<T> extends AsyncState<T> {
 
   @override
   T? get dataOrNull => previous;
+
+  @override
+  String toString() => 'loading';
 }
 
 /// The load finished with [value].
@@ -52,6 +60,9 @@ final class AsyncData<T> extends AsyncState<T> {
 
   @override
   T? get dataOrNull => value;
+
+  @override
+  String toString() => 'data($value)';
 }
 
 /// The load failed. [previous] is the last good data, if any.
@@ -70,6 +81,9 @@ final class AsyncFailure<T> extends AsyncState<T> {
 
   @override
   T? get dataOrNull => previous;
+
+  @override
+  String toString() => 'failure($error)';
 }
 
 /// The state of a load (an API call, a read from storage) or of a stream.
@@ -154,7 +168,10 @@ class AsyncSignal<T> extends BatchedNotifier
   bool _closed = false;
 
   @override
-  AsyncState<T> get value => _state;
+  AsyncState<T> get value {
+    if (kDebugMode) Tracking.read(this);
+    return _state;
+  }
 
   /// The loaded data, or the last good data while reloading; null if none.
   T? get data => _state.dataOrNull;
@@ -199,6 +216,9 @@ class AsyncSignal<T> extends BatchedNotifier
   void _set(AsyncState<T> next) {
     if (_closed) return;
     _state = next;
+    if (kDebugMode) {
+      Ripple.observer?.onAsync(Ripple.nameOf(this, label), next);
+    }
     changed();
   }
 

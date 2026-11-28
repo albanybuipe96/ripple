@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'demos/all_demo.dart';
+import 'demos/animation_demo.dart';
 import 'demos/async_demo.dart';
 import 'demos/async_more_demo.dart';
 import 'demos/batch_demo.dart';
@@ -10,6 +11,7 @@ import 'demos/forms_history_demo.dart';
 import 'demos/four_more_demo.dart';
 import 'demos/list_demo.dart';
 import 'demos/local_demo.dart';
+import 'demos/local_shared_demo.dart';
 import 'demos/persist_demo.dart';
 import 'demos/viewmodel_demo.dart';
 import 'demos/zoom_demo.dart';
@@ -35,6 +37,7 @@ class ExampleApp extends StatelessWidget {
               BatchDemo(),
               ListDemo(),
               LocalDemo(),
+              LocalSharedDemo(),
               AllDemo(),
               AsyncDemo(),
               AsyncMoreDemo(),
@@ -43,6 +46,7 @@ class ExampleApp extends StatelessWidget {
               ViewModelDemo(),
               FormsHistoryDemo(),
               CountdownDemo(),
+              AnimationDemo(),
             ],
           ),
         ),

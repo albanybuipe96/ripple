@@ -219,3 +219,31 @@ version, and listen to their sources only while something listens to them.
 | `HistorySignal<T>` | a `Signal` with `undo()`, `redo()`, `canUndo`, `canRedo`, `group`, `coalesce`, `maxLength` |
 
 `HistorySignal` is a separate class: a plain `Signal` has no history hooks and pays nothing for it.
+
+## Debugging
+
+```dart
+void main() {
+  Ripple.observer = ConsoleObserver();
+  runApp(const MyApp());
+}
+```
+
+Prints each signal change (`ripple count: 0 -> 1`), computed recomputes, batch flushes, effect run times, async transitions and effect errors. Give signals a `label` to name them. `ColorObserver` prints the same with a coloured marker per kind of line (add `ansi: true` for coloured text in consoles that support it). Implement `RippleObserver` to send them elsewhere.
+
+Only debug builds call the observer; the hooks are compiled out of profile and release builds. With no observer set, a debug build pays one null check per change.
+
+`'$count'` on a `Signal` gives its value (`5`), so `Text('$count')` works inside an `Observer` builder. Outside one it is just a read and will not update by itself.
+
+`Local<T>.shared(signal, builder: ...)` shows a signal you made and change from elsewhere, as in the counter demo. `Local` never disposes it; whoever made it does.
+
+In a `State` (with `OwnsSignals`) or a `ViewModel`, `late final count = signal(0);` makes a signal that is disposed with its owner. It is `own(Signal(0))` without the constructor.
+
+## Animation
+
+| Piece | What it gives you |
+| --- | --- |
+| `target.animated(duration, curve:)` | a `ReadSignal` that glides to the target's value (double, int, Color, Offset, Size, Rect, EdgeInsets, Alignment, or your own `lerp`) |
+| `AnimationSignal` | an animation controller as a signal: `forward`, `reverse`, `repeat`, `animateTo`, `stop`, `reset`, `jumpTo`, `status`; no `TickerProvider` |
+
+Both tick only while moving, so at rest they cost nothing. Each frame is a notification: use them in a small subtree with `child` for the static parts.

@@ -4,11 +4,13 @@
 /// `docs/SPEC.md` for the design.
 library;
 
+export 'src/animation_signal.dart';
 export 'src/async_signal.dart';
 export 'src/collections.dart';
 export 'src/computed.dart';
 export 'src/extensions.dart';
 export 'src/countdown_signal.dart';
+export 'src/debug.dart';
 export 'src/follow.dart';
 export 'src/form/field.dart';
 export 'src/form/field_group.dart';
