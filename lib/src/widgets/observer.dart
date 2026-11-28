@@ -52,8 +52,8 @@ class Observer<T> extends StatefulWidget {
         signal: signal,
         select: select,
         builder: builder,
-        child: child,
         equals: equals,
+        child: child,
       );
 
   @override
