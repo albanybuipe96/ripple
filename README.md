@@ -60,6 +60,7 @@ count.value++;                       // or count.update((n) => n + 1)
 | `Local<T>` | state for one small piece of UI, owned and disposed by the widget |
 | `OwnsSignals` | `own(...)` inside an existing `State` |
 | `toggle()`, `increment()`, `decrement()` | shortcuts on `Signal<bool>` and `Signal<int>` |
+| `setClamped(v, min, max)`, `cycle(values)`, `not()` | set within a range; step through a list and wrap; the opposite of a boolean signal |
 | `ViewModel`, `ViewModelScope` | a screen's state and logic, created and disposed with the screen |
 
 The `example/` app has one card per feature, each showing how many times its
