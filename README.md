@@ -55,6 +55,8 @@ count.value++;                       // or count.update((n) => n + 1)
 | `Effect` | a side effect when signals change; once per batch |
 | `SignalList`, `SignalMap`, `SignalSet` | in-place collections with `at(i)`, `at(key)`, `has(item)` |
 | `AsyncSignal`, `AsyncSignal.fromStream` | API calls and streams as state |
+| `AsyncSignal.watching` | a load that runs again when other signals change, with optional debounce |
+| `AsyncAction` | something the user does (save, send): running state, no double runs, errors kept |
 | `ListenableSignal` | any `Listenable` (a controller) as a signal |
 | `Store`, `MemoryStore`, `PersistedSignal` | values kept in storage, saved debounced |
 | `Local<T>` | state for one small piece of UI, owned and disposed by the widget |

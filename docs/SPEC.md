@@ -165,7 +165,9 @@ Rebuild counts alone can be gamed, so every benchmark records the **total cost**
 - **M4** `AsyncSignal`, `Observer.async`, `AsyncSignal.fromStream`,
   `ListenableSignal` (the spec's `fromListenable`; a class, because Dart cannot
   add static members to `Signal` from another file). Stale results from a
-  superseded load are ignored.
+  superseded load are ignored. Also built: `AsyncSignal.watching` (reload when
+  sources change, `Effect`-coalesced, optional debounce) and `AsyncAction`
+  (`run()`, joins a run in flight, errors kept in the state, `reset()`).
 - **M5** `Store`, `MemoryStore`, `PersistedSignal`. (Built. Debounced writes
   (default 300 ms, zero = at once), `flush`, save on dispose, `watch` support,
   decode and write errors go to `onError`. The `shared_preferences` store is a
