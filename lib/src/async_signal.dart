@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'signal.dart';
 
 /// Where an [AsyncSignal] stands: not started, loading, done or failed.
@@ -98,6 +100,35 @@ class AsyncSignal<T> extends BatchedNotifier
     if (autoLoad) reload();
   }
 
+  /// A signal that loads again whenever one of [sources] changes: search as
+  /// you type, "the user with this id", a page number.
+  ///
+  /// [load] reads what it needs from the sources itself:
+  ///
+  /// ```dart
+  /// final results = AsyncSignal.watching(
+  ///   [query],
+  ///   () => api.search(query.value),
+  ///   debounce: const Duration(milliseconds: 300),
+  /// );
+  /// ```
+  ///
+  /// With [debounce], the load waits until the sources have been quiet for
+  /// that long. Sources changed together in a `Batch` cause one load. A load
+  /// that was started earlier and is still running is ignored once a newer
+  /// one starts. Starts loading now unless [autoLoad] is false.
+  AsyncSignal.watching(
+    List<Listenable> sources,
+    Future<T> Function() load, {
+    Duration debounce = Duration.zero,
+    bool autoLoad = true,
+    this.label,
+  })  : _load = load,
+        _state = AsyncIdle<T>() {
+    _effect = Effect(sources, () => _sourcesChanged(debounce));
+    if (autoLoad) reload();
+  }
+
   /// A signal that follows [stream]: loading until the first event, then
   /// data for each event, and a failure for each error (the stream carries
   /// on). The subscription ends on [dispose].
@@ -116,6 +147,8 @@ class AsyncSignal<T> extends BatchedNotifier
 
   final Future<T> Function()? _load;
   StreamSubscription<T>? _subscription;
+  Effect? _effect;
+  Timer? _timer;
   AsyncState<T> _state;
   int _run = 0;
   bool _closed = false;
@@ -154,6 +187,15 @@ class AsyncSignal<T> extends BatchedNotifier
     _set(AsyncData<T>(next));
   }
 
+  void _sourcesChanged(Duration debounce) {
+    if (debounce == Duration.zero) {
+      unawaited(reload());
+      return;
+    }
+    _timer?.cancel();
+    _timer = Timer(debounce, () => unawaited(reload()));
+  }
+
   void _set(AsyncState<T> next) {
     if (_closed) return;
     _state = next;
@@ -165,9 +207,65 @@ class AsyncSignal<T> extends BatchedNotifier
     _closed = true;
     _run++;
     _subscription?.cancel();
+    _effect?.dispose();
+    _timer?.cancel();
     super.dispose();
   }
 
   @override
   String toString() => 'AsyncSignal${label == null ? '' : '($label)'}($_state)';
+}
+
+/// Something the user does (save, send, delete), as opposed to something that
+/// is loaded: it has a running state, a result and an error, and ignores a
+/// second tap while it is running.
+///
+/// ```dart
+/// final save = AsyncAction(() => api.save(form.value));
+///
+/// FilledButton(
+///   onPressed: save.isRunning ? null : save.run,
+///   child: Observer.async<void>(
+///     signal: save,
+///     idle: (_) => const Text('Save'),
+///     loading: (_) => const Text('Saving...'),
+///     data: (_, __) => const Text('Saved'),
+///     error: (_, e, __) => Text('Failed: $e'),
+///   ),
+/// )
+/// ```
+///
+/// It is an [AsyncSignal] that does not run by itself: idle until [run],
+/// loading while running, then data or failure. Errors are kept in the state,
+/// not thrown, so a button handler needs no try/catch.
+class AsyncAction<T> extends AsyncSignal<T> {
+  /// Creates an action that runs [body] each time [run] is called.
+  AsyncAction(super.body, {super.label}) : super(autoLoad: false);
+
+  Future<AsyncState<T>>? _inFlight;
+
+  /// True while the body is running.
+  bool get isRunning => value.isLoading;
+
+  /// Runs the body and completes with the final state (data or failure).
+  ///
+  /// While it is already running, does not run it again and completes when
+  /// the running one does.
+  Future<AsyncState<T>> run() {
+    final running = _inFlight;
+    if (running != null) return running;
+    final done = reload().then((_) {
+      _inFlight = null;
+      return value;
+    });
+    _inFlight = done;
+    return done;
+  }
+
+  /// Goes back to idle and forgets the last result and error. A run that is
+  /// still going finishes without changing the state.
+  void reset() {
+    _run++;
+    _set(AsyncIdle<T>());
+  }
 }
