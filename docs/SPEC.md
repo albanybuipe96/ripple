@@ -100,8 +100,11 @@ interface), `SignalSet`, `ObserverLayout`, `ObserverAll`, `AsyncSignal`,
   separate add-on package so the core stays dependency-free.
 
 ### 2.6 Lifecycle
-- `own(Signal(0))` in a `State` (via a small mixin) disposes the value with the
-  widget.
+- `ViewModel` (built): a screen's state and logic in a plain class. `own(x)`
+  registers signals, effects, subscriptions and timers, disposed newest first.
+  `ViewModelScope<T>` creates it when the screen opens, disposes it when it
+  closes, and `ViewModelScope.of<T>(context)` finds it below (no rebuilds: the
+  object never changes).
 - Debug only (asserts, removed in release): `label`s, a per-widget rebuild
   counter, a warning for values that were never disposed.
 
