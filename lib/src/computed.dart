@@ -78,10 +78,7 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
       _value = next;
       _ready = true;
       _version++;
-      if (kDebugMode) {
-        Ripple.observer
-            ?.onRecompute(Ripple.nameOf(this, label), changed: true);
-      }
+      if (kDebugMode) _report(changed: true);
       return;
     }
     final eq = _equals;
@@ -90,10 +87,13 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
       _value = next;
       _version++;
     }
-    if (kDebugMode) {
-      Ripple.observer
-          ?.onRecompute(Ripple.nameOf(this, label), changed: differs);
-    }
+    if (kDebugMode) _report(changed: differs);
+  }
+
+  void _report({required bool changed}) {
+    final watcher = Ripple.observer;
+    if (watcher == null) return;
+    watcher.onRecompute(Ripple.nameOf(this, label), changed: changed);
   }
 
   void _onSource() {
