@@ -17,8 +17,7 @@ List<String> reported(void Function() body) {
 
 void main() {
   group('guards', () {
-    test('a Computed reading a signal not in its sources is reported once',
-        () {
+    test('a Computed reading a signal not in its sources is reported once', () {
       final a = Signal(1, label: 'a');
       final b = Signal(2, label: 'b');
       final sum = Computed<int>([a], () => a.value + b.value, label: 'sum');
