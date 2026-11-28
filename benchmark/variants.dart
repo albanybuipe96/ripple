@@ -21,7 +21,7 @@ Widget column(List<Widget> children) => SingleChildScrollView(
 
 // A: one setState at the top rebuilds every row.
 class SetStateRows extends StatefulWidget {
-  const SetStateRows(this.count, this.handle);
+  const SetStateRows(this.count, this.handle, {super.key});
 
   final Count count;
   final Handle handle;
@@ -46,7 +46,7 @@ class _SetStateRowsState extends State<SetStateRows> {
 }
 
 class RowCell extends StatelessWidget {
-  const RowCell(this.count, this.value);
+  const RowCell(this.count, this.value, {super.key});
 
   final Count count;
   final int value;
@@ -60,7 +60,7 @@ class RowCell extends StatelessWidget {
 
 // B: a bare ValueNotifier per row and a ValueListenableBuilder.
 class NotifierRows extends StatefulWidget {
-  const NotifierRows(this.count, this.handle);
+  const NotifierRows(this.count, this.handle, {super.key});
 
   final Count count;
   final Handle handle;
@@ -99,7 +99,7 @@ class _NotifierRowsState extends State<NotifierRows> {
 
 // C: one SignalList, each row watches its own index.
 class ListRows extends StatefulWidget {
-  const ListRows(this.count, this.handle);
+  const ListRows(this.count, this.handle, {super.key});
 
   final Count count;
   final Handle handle;
@@ -135,7 +135,7 @@ class _ListRowsState extends State<ListRows> {
 
 // D: a Signal per row and an Observer.
 class SignalRows extends StatefulWidget {
-  const SignalRows(this.count, this.handle);
+  const SignalRows(this.count, this.handle, {super.key});
 
   final Count count;
   final Handle handle;
