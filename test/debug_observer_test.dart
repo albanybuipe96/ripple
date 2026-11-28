@@ -74,9 +74,23 @@ void main() {
     s.dispose();
   });
 
+  colorTests();
+
   test('with no observer nothing is logged', () {
     Ripple.observer = null;
     Signal(0).value = 1;
     expect(lines, isEmpty);
+  });
+}
+
+void colorTests() {
+  test('ColorObserver wraps parts in ANSI codes', () {
+    final lines = <String>[];
+    Ripple.observer = ColorObserver(log: lines.add);
+    Signal(0, label: 'n').value = 1;
+    Ripple.observer = null;
+    expect(lines.single, contains('\x1B[36mn\x1B[0m'));
+    expect(lines.single, contains('\x1B[31m0\x1B[0m'));
+    expect(lines.single, contains('\x1B[32m1\x1B[0m'));
   });
 }

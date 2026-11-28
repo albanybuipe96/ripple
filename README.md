@@ -229,6 +229,6 @@ void main() {
 }
 ```
 
-Prints each signal change (`ripple count: 0 -> 1`), computed recomputes, batch flushes, effect run times, async transitions and effect errors. Give signals a `label` to name them. Implement `RippleObserver` to send them elsewhere.
+`ColorObserver` is the same with colours. Prints each signal change (`ripple count: 0 -> 1`), computed recomputes, batch flushes, effect run times, async transitions and effect errors. Give signals a `label` to name them. Implement `RippleObserver` to send them elsewhere.
 
 Only debug builds call the observer; the hooks are compiled out of profile and release builds. With no observer set, a debug build pays one null check per change.
