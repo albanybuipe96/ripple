@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'debug.dart';
+
 /// Something with a current value that can be listened to.
 ///
 /// Implemented by [Signal] and `Computed`. [Observer] and the derived values
@@ -78,7 +80,11 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
   set value(T next) {
     final eq = _equals;
     if (eq == null ? _value == next : eq(_value, next)) return;
+    final from = _value;
     _value = next;
+    if (kDebugMode) {
+      Ripple.observer?.onChange(Ripple.nameOf(this, label), from, next);
+    }
     changed();
   }
 
@@ -135,11 +141,13 @@ abstract final class Batch {
     } finally {
       _flushing = false;
     }
-    if (_effects.isEmpty) return;
     final effects = List<Effect>.of(_effects);
     _effects.clear();
     for (final effect in effects) {
       effect._run();
+    }
+    if (kDebugMode) {
+      Ripple.observer?.onBatch(list.length, effects.length);
     }
   }
 }
@@ -203,9 +211,15 @@ class Effect {
   }
 
   void _invoke() {
+    final watcher = kDebugMode ? Ripple.observer : null;
+    final clock = watcher == null ? null : (Stopwatch()..start());
     try {
       _body();
+      if (watcher != null) {
+        watcher.onEffect(Ripple.nameOf(this, label), clock!.elapsed);
+      }
     } catch (error, stackTrace) {
+      watcher?.onError(Ripple.nameOf(this, label), error, stackTrace);
       final handler = onError;
       if (handler != null) {
         handler(error, stackTrace);
