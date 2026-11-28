@@ -46,7 +46,8 @@ class Observer<T> extends StatefulWidget {
     required ObserverBuilder<T> builder,
     Widget? child,
     bool Function(T a, T b)? equals,
-  }) => _SelectObserver<S, T>(
+  }) =>
+      _SelectObserver<S, T>(
         key: key,
         signal: signal,
         select: select,
