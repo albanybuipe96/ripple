@@ -11,4 +11,6 @@ export 'src/listenable_signal.dart';
 export 'src/persist/persisted_signal.dart';
 export 'src/persist/store.dart';
 export 'src/signal.dart' hide BatchedNotifier;
+export 'src/viewmodel/view_model.dart';
+export 'src/viewmodel/view_model_scope.dart';
 export 'src/widgets/observer.dart';
