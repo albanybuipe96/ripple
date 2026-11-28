@@ -34,7 +34,8 @@ count.value++;                       // or count.update((n) => n + 1)
 ```
 
 * Setting a value equal to the current one does nothing.
-* `Observer` takes a `child` that is built once and never rebuilt by it.
+* `Observer` takes a `child` that is built once and never rebuilt by it, and
+  works with any `ValueListenable`, so a plain `ValueNotifier` is fine.
 * A `Signal<Person>` works too. Replace the value (`person.value =
   person.value.copyWith(...)`); after changing an object in place call
   `person.notify()`.
@@ -56,11 +57,33 @@ count.value++;                       // or count.update((n) => n + 1)
 | `AsyncSignal`, `AsyncSignal.fromStream` | API calls and streams as state |
 | `ListenableSignal` | any `Listenable` (a controller) as a signal |
 | `Store`, `MemoryStore`, `PersistedSignal` | values kept in storage, saved debounced |
+| `Local<T>` | state for one small piece of UI, owned and disposed by the widget |
+| `OwnsSignals` | `own(...)` inside an existing `State` |
+| `toggle()`, `increment()`, `decrement()` | shortcuts on `Signal<bool>` and `Signal<int>` |
 | `ViewModel`, `ViewModelScope` | a screen's state and logic, created and disposed with the screen |
 
 The `example/` app has one card per feature, each showing how many times its
 parts were built. Run `flutter create .` inside `example` once to make the
 platform folders.
+
+## Small pieces of state
+
+For a toggle, a counter or a selected tab, skip the `StatefulWidget`:
+
+```dart
+Local<bool>(
+  initial: false,
+  builder: (context, open, child) => Column(children: [
+    TextButton(onPressed: open.toggle, child: const Text('Details')),
+    if (open.value) const Details(),
+  ]),
+)
+```
+
+The signal is made once and disposed when the widget leaves. The builder
+reruns when it changes, like `StatefulBuilder`; put static parts in `child`.
+In an existing `State`, mix in `OwnsSignals` and write
+`late final open = own(Signal(false));`.
 
 ## ViewModels
 

@@ -1,7 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../async_signal.dart';
-import '../signal.dart';
 
 /// Builds the content of an [Observer] from the signal's current [value].
 /// [child] is the widget given to the observer, built once and never rebuilt
@@ -13,6 +13,9 @@ typedef ObserverBuilder<T> = Widget Function(
 );
 
 /// Rebuilds only its own content when [signal] changes.
+///
+/// [signal] can be any `ValueListenable`: a ripple signal, or a plain
+/// `ValueNotifier` you already have.
 ///
 /// Costs one element and one listener: it does not copy the value, and it
 /// allocates nothing when the signal changes. Put anything that does not
@@ -27,7 +30,7 @@ class Observer<T> extends StatefulWidget {
   });
 
   /// The value to watch.
-  final ReadSignal<T> signal;
+  final ValueListenable<T> signal;
 
   /// Builds the content from the current value.
   final ObserverBuilder<T> builder;
@@ -42,7 +45,7 @@ class Observer<T> extends StatefulWidget {
   /// comparison per change. [equals] decides what counts as the same.
   static Widget select<S, T>({
     Key? key,
-    required ReadSignal<S> signal,
+    required ValueListenable<S> signal,
     required T Function(S value) select,
     required ObserverBuilder<T> builder,
     Widget? child,
@@ -64,7 +67,7 @@ class Observer<T> extends StatefulWidget {
   /// [keepPrevious] is false. Without [loading] a loading state shows nothing.
   static Widget async<T>({
     Key? key,
-    required ReadSignal<AsyncState<T>> signal,
+    required ValueListenable<AsyncState<T>> signal,
     required Widget Function(BuildContext context, T value) data,
     required Widget Function(
       BuildContext context,
@@ -136,7 +139,7 @@ class _SelectObserver<S, T> extends StatefulWidget {
     this.equals,
   });
 
-  final ReadSignal<S> signal;
+  final ValueListenable<S> signal;
   final T Function(S value) select;
   final ObserverBuilder<T> builder;
   final Widget? child;
@@ -298,7 +301,7 @@ class ObserverLayout<T> extends StatelessWidget {
   });
 
   /// The value to watch.
-  final ReadSignal<T> signal;
+  final ValueListenable<T> signal;
 
   /// Builds the content from the constraints and the current value.
   final ObserverLayoutBuilder<T> builder;

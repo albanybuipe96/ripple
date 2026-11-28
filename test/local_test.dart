@@ -1,0 +1,214 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ripple/ripple.dart';
+
+Widget host(Widget child) =>
+    Directionality(textDirection: TextDirection.ltr, child: child);
+
+class _Owner extends StatefulWidget {
+  const _Owner(this.onState);
+
+  final void Function(Signal<int> signal) onState;
+
+  @override
+  State<_Owner> createState() => _OwnerState();
+}
+
+class _OwnerState extends State<_Owner> with OwnsSignals<_Owner> {
+  late final count = own(Signal(0));
+
+  @override
+  Widget build(BuildContext context) {
+    widget.onState(count);
+    return const SizedBox();
+  }
+}
+
+void main() {
+  group('Local', () {
+    testWidgets('builds from the initial value and rebuilds on change',
+        (t) async {
+      late Signal<int> state;
+      var builds = 0;
+      await t.pumpWidget(host(Local<int>(
+        initial: 5,
+        builder: (_, s, __) {
+          state = s;
+          builds++;
+          return Text('${s.value}');
+        },
+      )));
+      expect(find.text('5'), findsOneWidget);
+      state.increment();
+      await t.pump();
+      expect(find.text('6'), findsOneWidget);
+      expect(builds, 2);
+    });
+
+    testWidgets('an equal value does not rebuild', (t) async {
+      late Signal<int> state;
+      var builds = 0;
+      await t.pumpWidget(host(Local<int>(
+        initial: 1,
+        builder: (_, s, __) {
+          state = s;
+          builds++;
+          return const SizedBox();
+        },
+      )));
+      state.value = 1;
+      await t.pump();
+      expect(builds, 1);
+    });
+
+    testWidgets('keeps its value when the parent rebuilds', (t) async {
+      late Signal<bool> state;
+      Widget make() => host(Local<bool>(
+            initial: false,
+            builder: (_, s, __) {
+              state = s;
+              return Text('${s.value}');
+            },
+          ));
+      await t.pumpWidget(make());
+      state.toggle();
+      await t.pump();
+      await t.pumpWidget(make());
+      expect(find.text('true'), findsOneWidget);
+    });
+
+    testWidgets('disposes its signal when removed', (t) async {
+      late Signal<int> state;
+      await t.pumpWidget(host(Local<int>(
+        initial: 0,
+        builder: (_, s, __) {
+          state = s;
+          return const SizedBox();
+        },
+      )));
+      await t.pumpWidget(host(const SizedBox()));
+      expect(() => state.addListener(() {}), throwsFlutterError);
+    });
+
+    testWidgets('child is passed through and not rebuilt', (t) async {
+      late Signal<int> state;
+      var childBuilds = 0;
+      await t.pumpWidget(host(Local<int>(
+        initial: 0,
+        child: Builder(builder: (_) {
+          childBuilds++;
+          return const Text('static');
+        }),
+        builder: (_, s, child) {
+          state = s;
+          return Column(children: [Text('${s.value}'), child!]);
+        },
+      )));
+      state.increment();
+      await t.pump();
+      expect(find.text('static'), findsOneWidget);
+      expect(childBuilds, 1);
+    });
+
+    testWidgets('equals decides what counts as the same', (t) async {
+      late Signal<int> state;
+      var builds = 0;
+      await t.pumpWidget(host(Local<int>(
+        initial: 0,
+        equals: (a, b) => a ~/ 10 == b ~/ 10,
+        builder: (_, s, __) {
+          state = s;
+          builds++;
+          return const SizedBox();
+        },
+      )));
+      state.value = 5;
+      await t.pump();
+      expect(builds, 1);
+      state.value = 15;
+      await t.pump();
+      expect(builds, 2);
+    });
+  });
+
+  group('OwnsSignals', () {
+    testWidgets('disposes what the State owns', (t) async {
+      late Signal<int> count;
+      await t.pumpWidget(host(_Owner((s) => count = s)));
+      count.increment();
+      await t.pumpWidget(host(const SizedBox()));
+      expect(() => count.addListener(() {}), throwsFlutterError);
+    });
+  });
+
+  group('signal shortcuts', () {
+    test('toggle', () {
+      final s = Signal(false);
+      s.toggle();
+      expect(s.value, isTrue);
+      s.toggle();
+      expect(s.value, isFalse);
+    });
+
+    test('increment and decrement', () {
+      final s = Signal(10);
+      s.increment();
+      s.increment(5);
+      s.decrement();
+      s.decrement(2);
+      expect(s.value, 13);
+    });
+
+    test('work on a PersistedSignal too', () async {
+      final p = PersistedSignal<int>(
+        store: MemoryStore(),
+        key: 'n',
+        initial: 0,
+        encode: (v) => '$v',
+        decode: int.parse,
+        debounce: Duration.zero,
+      );
+      await p.ready;
+      p.increment();
+      expect(p.value, 1);
+      await p.flush();
+      p.dispose();
+    });
+  });
+
+  group('Observer with plain ValueListenables', () {
+    testWidgets('Observer works with a ValueNotifier', (t) async {
+      final n = ValueNotifier<int>(0);
+      await t.pumpWidget(host(Observer<int>(
+        signal: n,
+        builder: (_, v, __) => Text('$v'),
+      )));
+      n.value = 3;
+      await t.pump();
+      expect(find.text('3'), findsOneWidget);
+      await t.pumpWidget(host(const SizedBox()));
+      n.dispose();
+    });
+
+    testWidgets('Observer.select works with a ValueNotifier', (t) async {
+      final n = ValueNotifier<int>(0);
+      var builds = 0;
+      await t.pumpWidget(host(Observer.select<int, bool>(
+        signal: n,
+        select: (v) => v.isEven,
+        builder: (_, even, __) {
+          builds++;
+          return Text('$even');
+        },
+      )));
+      n.value = 2; // still even
+      await t.pump();
+      expect(builds, 1);
+      n.value = 3;
+      await t.pump();
+      expect(builds, 2);
+      await t.pumpWidget(host(const SizedBox()));
+      n.dispose();
+    });
+  });
+}
