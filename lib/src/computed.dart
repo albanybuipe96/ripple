@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'debug.dart';
 import 'signal.dart';
+import 'tracking.dart';
 
 /// A value derived from other signals that notifies only when its *result*
 /// changes.
@@ -45,6 +46,7 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
 
   @override
   T get value {
+    if (kDebugMode) Tracking.read(this);
     _refresh();
     return _value;
   }
@@ -70,7 +72,7 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
       }
       if (same) return;
     }
-    final next = _compute();
+    final next = kDebugMode ? _checkedCompute() : _compute();
     for (var i = 0; i < _sources.length; i++) {
       _seen[i] = _sources[i].version;
     }
@@ -94,6 +96,34 @@ class Computed<T> extends ChangeNotifier implements ReadSignal<T> {
     final watcher = Ripple.observer;
     if (watcher == null) return;
     watcher.onRecompute(Ripple.nameOf(this, label), changed: changed);
+  }
+
+  bool _warned = false;
+
+  // Debug only: runs the function and complains, once, about a signal it read
+  // that is not in the sources, since changes to that one would never reach it.
+  T _checkedCompute() {
+    final reads = Tracking.begin();
+    final T result;
+    try {
+      result = _compute();
+    } finally {
+      Tracking.end();
+    }
+    if (!_warned) {
+      for (final read in reads) {
+        if (identical(read, this)) continue;
+        if (_sources.any((source) => identical(source, read))) continue;
+        _warned = true;
+        Tracking.warn(
+          '${Tracking.describe(this)} read ${Tracking.describe(read)}, which '
+          'is not in its sources, so it will not update when that changes. '
+          'Add it to the sources list.',
+        );
+        break;
+      }
+    }
+    return result;
   }
 
   void _onSource() {
