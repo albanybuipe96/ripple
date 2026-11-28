@@ -30,48 +30,103 @@ typedef LocalBuilder<T> = Widget Function(
 /// it leaves. It survives rebuilds of the parent. The builder runs again when
 /// the value changes, as `StatefulBuilder` does: put what does not depend on
 /// the value in [child], or use an `Observer` inside for a smaller rebuild.
+///
+/// To change the value from somewhere else, make the signal yourself and use
+/// [Local.shared].
 class Local<T> extends StatefulWidget {
   /// Creates a widget that owns a signal starting at [initial].
   const Local({
     super.key,
-    required this.initial,
+    required T this.initial,
     required this.builder,
     this.equals,
     this.child,
-  });
+  }) : _shared = null;
 
-  /// The starting value. Read once; later changes to it are ignored.
-  final T initial;
+  /// Creates a widget that shows [signal], which belongs to someone else.
+  ///
+  /// Use it when the value is changed from elsewhere, as in the Flutter
+  /// counter demo, where the number is shown in one place and the button is
+  /// in another:
+  ///
+  /// ```dart
+  /// final counter = Signal(0);
+  ///
+  /// Local<int>.shared(
+  ///   counter,
+  ///   builder: (context, counter, child) => Text('${counter.value}'),
+  /// )
+  /// ```
+  ///
+  /// The widget never disposes [signal]: whoever made it does (an
+  /// `OwnsSignals` state, a `ViewModel`). It only stops listening when it
+  /// leaves the tree. Giving a different signal later switches to it.
+  const Local.shared(
+    Signal<T> signal, {
+    super.key,
+    required this.builder,
+    this.child,
+  })  : _shared = signal,
+        initial = null,
+        equals = null;
+
+  /// The starting value of an owned signal. Read once; later changes to it
+  /// are ignored. Null for [Local.shared].
+  final T? initial;
 
   /// Builds the content from the signal.
   final LocalBuilder<T> builder;
 
-  /// What counts as the same value (`==` by default).
+  /// What counts as the same value (`==` by default). Not used by
+  /// [Local.shared].
   final bool Function(T a, T b)? equals;
 
   /// A subtree that does not depend on the value; passed to [builder].
   final Widget? child;
+
+  final Signal<T>? _shared;
 
   @override
   State<Local<T>> createState() => _LocalState<T>();
 }
 
 class _LocalState<T> extends State<Local<T>> {
-  late final Signal<T> _signal = Signal<T>(
-    widget.initial,
-    equals: widget.equals,
-  );
+  late Signal<T> _signal;
+  late bool _owns;
 
   @override
   void initState() {
     super.initState();
+    _use(widget);
+  }
+
+  void _use(Local<T> w) {
+    final shared = w._shared;
+    _owns = shared == null;
+    // initial is T when owned, so the cast only unwraps the nullable field
+    _signal = shared ?? Signal<T>(w.initial as T, equals: w.equals);
     _signal.addListener(_changed);
+  }
+
+  void _release() {
+    _signal.removeListener(_changed);
+    if (_owns) _signal.dispose();
+  }
+
+  @override
+  void didUpdateWidget(Local<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shared = widget._shared;
+    final switched = _owns ? shared != null : shared != _signal;
+    if (switched) {
+      _release();
+      _use(widget);
+    }
   }
 
   @override
   void dispose() {
-    _signal.removeListener(_changed);
-    _signal.dispose();
+    _release();
     super.dispose();
   }
 
