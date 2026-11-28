@@ -107,7 +107,9 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
 /// set. Derived values read inside the batch are already up to date.
 abstract final class Batch {
   static int _depth = 0;
+  static bool _flushing = false;
   static final List<BatchedNotifier> _pending = <BatchedNotifier>[];
+  static final List<Effect> _effects = <Effect>[];
 
   /// Runs [body] and returns its result; notifications wait until it ends,
   /// even if it throws.
@@ -125,8 +127,82 @@ abstract final class Batch {
     // Listeners may start batches of their own: work on a copy.
     final list = List<BatchedNotifier>.of(_pending);
     _pending.clear();
-    for (final signal in list) {
-      signal._flush();
+    _flushing = true;
+    try {
+      for (final signal in list) {
+        signal._flush();
+      }
+    } finally {
+      _flushing = false;
+    }
+    if (_effects.isEmpty) return;
+    final effects = List<Effect>.of(_effects);
+    _effects.clear();
+    for (final effect in effects) {
+      effect._run();
+    }
+  }
+}
+
+/// Runs a side effect when any of its sources change.
+///
+/// Use it for work that is not drawing: saving, logging, starting a request.
+/// [run] reads whatever it needs from the signals itself.
+///
+/// When several sources change together inside a [Batch], [run] happens once,
+/// after all of them have been announced. A change outside a batch runs it
+/// straight away.
+///
+/// Call [dispose] to stop it.
+class Effect {
+  /// Starts watching [sources].
+  ///
+  /// With [immediate] true, [run] also runs once now.
+  Effect(
+    List<Listenable> sources,
+    VoidCallback run, {
+    bool immediate = false,
+    this.label,
+  })  : _sources = List<Listenable>.of(sources, growable: false),
+        _body = run {
+    for (final source in _sources) {
+      source.addListener(_onSource);
+    }
+    if (immediate) run();
+  }
+
+  /// A name for debugging.
+  final String? label;
+
+  final List<Listenable> _sources;
+  final VoidCallback _body;
+  bool _queued = false;
+  bool _disposed = false;
+
+  void _onSource() {
+    if (_disposed) return;
+    if (Batch._flushing) {
+      if (_queued) return;
+      _queued = true;
+      Batch._effects.add(this);
+    } else {
+      _body();
+    }
+  }
+
+  void _run() {
+    if (!_queued) return;
+    _queued = false;
+    if (!_disposed) _body();
+  }
+
+  /// Stops watching. Safe to call more than once.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _queued = false;
+    for (final source in _sources) {
+      source.removeListener(_onSource);
     }
   }
 }
