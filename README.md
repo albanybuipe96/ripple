@@ -232,3 +232,5 @@ void main() {
 Prints each signal change (`ripple count: 0 -> 1`), computed recomputes, batch flushes, effect run times, async transitions and effect errors. Give signals a `label` to name them. `ColorObserver` prints the same with a coloured marker per kind of line (add `ansi: true` for coloured text in consoles that support it). Implement `RippleObserver` to send them elsewhere.
 
 Only debug builds call the observer; the hooks are compiled out of profile and release builds. With no observer set, a debug build pays one null check per change.
+
+`'$count'` on a `Signal` gives its value (`5`), so `Text('$count')` works inside an `Observer` builder. Outside one it is just a read and will not update by itself.

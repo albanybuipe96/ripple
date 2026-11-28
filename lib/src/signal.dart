@@ -102,8 +102,12 @@ class Signal<T> extends BatchedNotifier implements ReadSignal<T> {
   @visibleForTesting
   bool get hasObservers => hasListeners;
 
+  /// The value as text, so `'$count'` and `Text('$count')` show `5` and not
+  /// a description of the signal. Like reading [value], it does not make
+  /// anything rebuild by itself: use it inside an `Observer` builder.
+  /// (For a name in logs, give the signal a [label].)
   @override
-  String toString() => 'Signal${label == null ? '' : '($label)'}($_value)';
+  String toString() => '$_value';
 }
 
 /// Groups several changes into one notification cycle.
