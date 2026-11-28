@@ -238,3 +238,12 @@ Only debug builds call the observer; the hooks are compiled out of profile and r
 `Local<T>.shared(signal, builder: ...)` shows a signal you made and change from elsewhere, as in the counter demo. `Local` never disposes it; whoever made it does.
 
 In a `State` (with `OwnsSignals`) or a `ViewModel`, `late final count = signal(0);` makes a signal that is disposed with its owner. It is `own(Signal(0))` without the constructor.
+
+## Animation
+
+| Piece | What it gives you |
+| --- | --- |
+| `target.animated(duration, curve:)` | a `ReadSignal` that glides to the target's value (double, int, Color, Offset, Size, Rect, EdgeInsets, Alignment, or your own `lerp`) |
+| `AnimationSignal` | an animation controller as a signal: `forward`, `reverse`, `repeat`, `animateTo`, `stop`, `reset`, `jumpTo`, `status`; no `TickerProvider` |
+
+Both tick only while moving, so at rest they cost nothing. Each frame is a notification: use them in a small subtree with `child` for the static parts.
