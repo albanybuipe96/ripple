@@ -19,9 +19,6 @@ jobs:
       - run: flutter pub get
         working-directory: example
       - run: dart format --output=none --set-exit-if-changed .
-      - name: Show what dart format would change
-        if: failure()
-        run: dart format . && git diff -- '*.dart'
       - run: flutter analyze
       - run: flutter test
 
