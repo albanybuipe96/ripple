@@ -171,4 +171,3 @@ class _SignalRowsState extends State<SignalRows> {
           ),
       ]);
 }
-

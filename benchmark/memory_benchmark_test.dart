@@ -2,7 +2,8 @@
 // with the 1,000 rows on screen, minus the heap before. Then again after the
 // rows are removed, to show nothing is left behind.
 //
-// Run with `flutter test benchmark`. Uses the VM service of the test process.
+// Run with `flutter test --enable-vmservice` on this file. It uses the VM
+// service of the test process.
 import 'dart:developer' as dev;
 import 'dart:isolate' as iso;
 
@@ -54,7 +55,10 @@ void main() {
   late String isolateId;
 
   setUpAll(() async {
-    final info = await dev.Service.controlWebServer(enable: true);
+    var info = await dev.Service.getInfo();
+    if (info.serverUri == null) {
+      info = await dev.Service.controlWebServer(enable: true);
+    }
     final uri = info.serverWebSocketUri;
     if (uri == null) throw StateError('VM service is not available');
     service = await vmServiceConnectUri(uri.toString());

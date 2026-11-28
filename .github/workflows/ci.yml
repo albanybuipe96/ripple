@@ -19,9 +19,6 @@ jobs:
       - run: flutter pub get
         working-directory: example
       - run: dart format --output=none --set-exit-if-changed .
-      - name: Show what dart format would change
-        if: failure()
-        run: dart format . && git diff -- '*.dart'
       - run: flutter analyze
       - run: flutter test
 
@@ -34,4 +31,5 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test benchmark
+      - run: flutter test benchmark/rebuild_benchmark_test.dart
+      - run: flutter test --enable-vmservice benchmark/memory_benchmark_test.dart

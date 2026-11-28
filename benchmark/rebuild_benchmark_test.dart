@@ -87,8 +87,7 @@ void main() {
   });
 
   testWidgets('C ripple SignalList.at(i) + Observer', (tester) async {
-    final builds =
-        await _measure(tester, 'ripple SignalList.at', ListRows.new);
+    final builds = await _measure(tester, 'ripple SignalList.at', ListRows.new);
     expect(builds, updates);
   });
 
