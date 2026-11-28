@@ -80,10 +80,9 @@ class Observer<T> extends StatefulWidget {
         signal: signal,
         builder: (context, state, _) => switch (state) {
           AsyncData<T>(:final value) => data(context, value),
-          AsyncLoading<T>(:final previous) =>
-            keepPrevious && previous != null
-                ? data(context, previous)
-                : loading?.call(context) ?? const SizedBox.shrink(),
+          AsyncLoading<T>(:final previous) => keepPrevious && previous != null
+              ? data(context, previous)
+              : loading?.call(context) ?? const SizedBox.shrink(),
           AsyncFailure<T>(error: final e, stackTrace: final st) =>
             error(context, e, st),
           AsyncIdle<T>() =>
