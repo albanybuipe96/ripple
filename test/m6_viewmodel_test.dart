@@ -194,6 +194,27 @@ void main() {
       expect(t.takeException(), isA<FlutterError>());
     });
 
+    testWidgets('.value provides a ViewModel and does not dispose it',
+        (t) async {
+      final owned = CounterViewModel();
+      late CounterViewModel seen;
+      await t.pumpWidget(host(ViewModelScope<CounterViewModel>.value(
+        value: owned,
+        builder: (context, vm) {
+          seen = context.of<CounterViewModel>();
+          return const _Deep();
+        },
+      )));
+      expect(identical(seen, owned), isTrue);
+      expect(find.text('0'), findsOneWidget);
+
+      await t.pumpWidget(host(const SizedBox()));
+      // still usable: the scope did not dispose it
+      owned.increment();
+      expect(owned.count.value, 1);
+      owned.dispose();
+    });
+
     testWidgets('two scopes of one type: the nearest wins', (t) async {
       late CounterViewModel outer;
       late CounterViewModel inner;
