@@ -131,6 +131,52 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
+    testWidgets('context.of finds the same ViewModel as the scope', (t) async {
+      late CounterViewModel given;
+      late CounterViewModel found;
+      late CounterViewModel viaStatic;
+      await t.pumpWidget(host(ViewModelScope<CounterViewModel>(
+        create: CounterViewModel.new,
+        builder: (context, vm) => Builder(builder: (inner) {
+          given = vm;
+          found = inner.of<CounterViewModel>();
+          viaStatic = ViewModelScope.of<CounterViewModel>(inner);
+          return const SizedBox();
+        }),
+      )));
+      expect(identical(found, given), isTrue);
+      expect(identical(found, viaStatic), isTrue);
+    });
+
+    testWidgets('context.of throws a clear error without a scope', (t) async {
+      await t.pumpWidget(host(Builder(builder: (context) {
+        context.of<CounterViewModel>();
+        return const SizedBox();
+      })));
+      expect(t.takeException(), isA<FlutterError>());
+    });
+
+    testWidgets('context.maybeOf is null without a scope, found within',
+        (t) async {
+      CounterViewModel? outside = CounterViewModel();
+      CounterViewModel? inside;
+      await t.pumpWidget(host(Column(children: [
+        Builder(builder: (context) {
+          outside = context.maybeOf<CounterViewModel>();
+          return const SizedBox();
+        }),
+        ViewModelScope<CounterViewModel>(
+          create: CounterViewModel.new,
+          builder: (context, vm) => Builder(builder: (inner) {
+            inside = inner.maybeOf<CounterViewModel>();
+            return const SizedBox();
+          }),
+        ),
+      ])));
+      expect(outside, isNull);
+      expect(inside, isNotNull);
+    });
+
     testWidgets('maybeOf is null without a scope', (t) async {
       CounterViewModel? found = CounterViewModel();
       await t.pumpWidget(host(Builder(builder: (context) {
@@ -146,6 +192,27 @@ void main() {
         return const SizedBox();
       })));
       expect(t.takeException(), isA<FlutterError>());
+    });
+
+    testWidgets('.value provides a ViewModel and does not dispose it',
+        (t) async {
+      final owned = CounterViewModel();
+      late CounterViewModel seen;
+      await t.pumpWidget(host(ViewModelScope<CounterViewModel>.value(
+        value: owned,
+        builder: (context, vm) {
+          seen = context.of<CounterViewModel>();
+          return const _Deep();
+        },
+      )));
+      expect(identical(seen, owned), isTrue);
+      expect(find.text('0'), findsOneWidget);
+
+      await t.pumpWidget(host(const SizedBox()));
+      // still usable: the scope did not dispose it
+      owned.increment();
+      expect(owned.count.value, 1);
+      owned.dispose();
     });
 
     testWidgets('two scopes of one type: the nearest wins', (t) async {
