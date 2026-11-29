@@ -126,6 +126,10 @@ with `context.of<ProfileViewModel>()` (the same as
 `ViewModelScope.of<ProfileViewModel>(context)`), which does not cause
 rebuilds. `context.maybeOf<T>()` gives null when there is no scope.
 
+A bottom sheet or dialog sits under the Navigator, not under the screen's scope.
+Give it the screen's ViewModel with `ViewModelScope<T>.value(value: vm,
+builder: …)`: it provides an existing ViewModel and does not dispose it.
+
 ## Collections
 
 ```dart

@@ -42,12 +42,40 @@ class ViewModelScope<T extends ViewModel> extends StatefulWidget {
   /// Creates a scope.
   const ViewModelScope({
     super.key,
-    required this.create,
+    required T Function() this.create,
     required this.builder,
-  });
+  }) : _value = null;
 
-  /// Makes the ViewModel. Called once, when the scope enters the tree.
-  final T Function() create;
+  /// Provides a ViewModel that already exists, and does not own it: the scope
+  /// never disposes it, whoever made it does.
+  ///
+  /// For a place that is not under the screen's scope, such as a bottom sheet
+  /// or a dialog (they sit under the Navigator), so the widgets inside can
+  /// still reach the screen's ViewModel with `context.of<T>()`:
+  ///
+  /// ```dart
+  /// showModalBottomSheet(
+  ///   context: context,
+  ///   builder: (_) => ViewModelScope<ProfileViewModel>.value(
+  ///     value: viewModel,
+  ///     builder: (context, viewModel) => const ProfileSheet(),
+  ///   ),
+  /// );
+  /// ```
+  ///
+  /// If the scope is rebuilt with another ViewModel, the descendants get it.
+  const ViewModelScope.value({
+    super.key,
+    required T value,
+    required this.builder,
+  })  : create = null,
+        _value = value;
+
+  /// Makes the ViewModel. Called once, when the scope enters the tree. Null
+  /// for [ViewModelScope.value].
+  final T Function()? create;
+
+  final T? _value;
 
   /// Builds the content.
   final ViewModelScopeBuilder<T> builder;
@@ -76,29 +104,37 @@ class ViewModelScope<T extends ViewModel> extends StatefulWidget {
 
 class _ViewModelScopeState<T extends ViewModel>
     extends State<ViewModelScope<T>> {
-  late final T _viewModel = widget.create();
+  // Made here, and so disposed here; null when the scope was handed one.
+  late final T? _owned = widget.create?.call();
+
+  T get _viewModel => _owned ?? widget._value!;
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _owned?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _ScopeProvider<T>(
-        viewModel: _viewModel,
-        child: Builder(
-          builder: (context) => widget.builder(context, _viewModel),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final viewModel = _viewModel;
+    return _ScopeProvider<T>(
+      viewModel: viewModel,
+      child: Builder(
+        builder: (context) => widget.builder(context, viewModel),
+      ),
+    );
+  }
 }
 
-// Never tells dependents to rebuild: the ViewModel does not change.
+// Tells dependents to rebuild only if a `.value` scope is given another
+// ViewModel; a created one is the same object for the life of the scope.
 class _ScopeProvider<T extends ViewModel> extends InheritedWidget {
   const _ScopeProvider({required this.viewModel, required super.child});
 
   final T viewModel;
 
   @override
-  bool updateShouldNotify(_ScopeProvider<T> oldWidget) => false;
+  bool updateShouldNotify(_ScopeProvider<T> oldWidget) =>
+      !identical(viewModel, oldWidget.viewModel);
 }
