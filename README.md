@@ -122,8 +122,9 @@ ViewModelScope<ProfileViewModel>(
 
 Everything passed to `own` is disposed with the ViewModel, newest first. The
 ViewModel is plain Dart, so it tests without widgets. Deep descendants get it
-with `ViewModelScope.of<ProfileViewModel>(context)`, which does not cause
-rebuilds.
+with `context.of<ProfileViewModel>()` (the same as
+`ViewModelScope.of<ProfileViewModel>(context)`), which does not cause
+rebuilds. `context.maybeOf<T>()` gives null when there is no scope.
 
 ## Collections
 
