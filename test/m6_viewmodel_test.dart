@@ -215,25 +215,6 @@ void main() {
       owned.dispose();
     });
 
-    testWidgets('.value given another ViewModel updates the descendants',
-        (t) async {
-      final first = CounterViewModel()..increment();
-      final second = CounterViewModel()
-        ..increment()
-        ..increment();
-      Widget scope(CounterViewModel vm) =>
-          host(ViewModelScope<CounterViewModel>.value(
-            value: vm,
-            builder: (context, _) => const _Deep(),
-          ));
-      await t.pumpWidget(scope(first));
-      expect(find.text('1'), findsOneWidget);
-      await t.pumpWidget(scope(second));
-      expect(find.text('2'), findsOneWidget);
-      first.dispose();
-      second.dispose();
-    });
-
     testWidgets('two scopes of one type: the nearest wins', (t) async {
       late CounterViewModel outer;
       late CounterViewModel inner;

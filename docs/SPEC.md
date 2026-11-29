@@ -108,8 +108,8 @@ interface), `SignalSet`, `ObserverLayout`, `ObserverAll`, `AsyncSignal`,
   error) finds it below (no rebuilds: the object never changes).
   `ViewModelScope<T>.value(value:, builder:)` provides a ViewModel that
   already exists and never disposes it, for a sheet or dialog that sits under
-  the Navigator, not under the screen; given another ViewModel on a rebuild,
-  its dependents rebuild.
+  the Navigator, not under the screen. Keep the same ViewModel for the scope's
+  life (another one needs another key).
 - Debug only (asserts, removed in release): `label`s, a per-widget rebuild
   counter, a warning for values that were never disposed.
 

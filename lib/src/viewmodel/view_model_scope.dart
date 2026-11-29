@@ -63,7 +63,8 @@ class ViewModelScope<T extends ViewModel> extends StatefulWidget {
   /// );
   /// ```
   ///
-  /// If the scope is rebuilt with another ViewModel, the descendants get it.
+  /// Give a scope the same ViewModel for its whole life; `of` does not make
+  /// descendants rebuild. For another ViewModel, give the scope another key.
   const ViewModelScope.value({
     super.key,
     required T value,
@@ -127,14 +128,12 @@ class _ViewModelScopeState<T extends ViewModel>
   }
 }
 
-// Tells dependents to rebuild only if a `.value` scope is given another
-// ViewModel; a created one is the same object for the life of the scope.
+// Never tells dependents to rebuild: the ViewModel does not change.
 class _ScopeProvider<T extends ViewModel> extends InheritedWidget {
   const _ScopeProvider({required this.viewModel, required super.child});
 
   final T viewModel;
 
   @override
-  bool updateShouldNotify(_ScopeProvider<T> oldWidget) =>
-      !identical(viewModel, oldWidget.viewModel);
+  bool updateShouldNotify(_ScopeProvider<T> oldWidget) => false;
 }
