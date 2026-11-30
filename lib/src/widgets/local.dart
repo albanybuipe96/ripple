@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../computed.dart';
 import '../owned.dart';
 import '../signal.dart';
 
@@ -201,6 +202,32 @@ mixin OwnsSignals<W extends StatefulWidget> on State<W> {
     String? label,
   }) =>
       own(Signal<T>(value, equals: equals, label: label));
+
+  /// Makes a [Computed] from [sources], owned like [own]: disposed with this
+  /// `State`, newest first. It is `own(Computed(sources, compute, ...))`
+  /// without the constructor.
+  ///
+  /// Safe in a `late final` field: a `Computed` is lazy and does nothing until
+  /// it is read.
+  ///
+  /// ```dart
+  /// late final ReadSignal<List<Story>> visible = computed(
+  ///   [_stories, _sort],
+  ///   () => _sorted(_stories.value, _sort.value),
+  ///   equals: listEquals,
+  /// );
+  /// ```
+  ///
+  /// A function that returns a list or another object builds a new one each
+  /// time, which always counts as a change; give [equals] (for example
+  /// `listEquals`) to compare by content and skip needless notifications.
+  Computed<T> computed<T>(
+    List<ReadSignal<Object?>> sources,
+    T Function() compute, {
+    bool Function(T a, T b)? equals,
+    String? label,
+  }) =>
+      own(Computed<T>(sources, compute, equals: equals, label: label));
 
   /// Starts an [Effect] on [sources] and owns it, like [own]: it stops when
   /// this `State` is disposed, before the signals declared earlier. It is

@@ -80,6 +80,8 @@ interface), `SignalSet`, `ObserverLayout`, `ObserverAll`, `AsyncSignal`,
 - `Observer.async(asyncSignal, data:, loading:, error:)`.
 
 ### 2.3b Effects
+- `ViewModel.computed(sources, compute, ...)` / `OwnsSignals.computed(...)`: a
+  `Computed` owned by the ViewModel or `State`; lazy, so `late final` is fine.
 - `ViewModel.effect(sources, run, ...)` / `OwnsSignals.effect(...)`: an
   `Effect` owned by the ViewModel or `State`, stopped with it. Call it from the
   constructor or `initState`, not a `late final` field.
