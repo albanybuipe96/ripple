@@ -81,8 +81,7 @@ void main() {
     expect(() => state.count.value = 6, throwsFlutterError);
   });
 
-  test('ViewModel.effect runs on change and stops when the ViewModel is gone',
-      () {
+  test('ViewModel.effect runs on change, stops on dispose', () {
     final vm = _Vm();
     vm.count.value = 1;
     vm.count.value = 2;
@@ -99,8 +98,7 @@ void main() {
     vm.dispose();
   });
 
-  testWidgets('OwnsSignals.effect runs now, on change, and stops with the State',
-      (t) async {
+  testWidgets('OwnsSignals.effect runs now, then on change', (t) async {
     late _HostState state;
     await t.pumpWidget(_Host((s) => state = s));
     expect(state.seen, [1]);
