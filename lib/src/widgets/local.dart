@@ -183,7 +183,8 @@ void _nothing() {}
 /// }
 /// ```
 ///
-/// Use it in `late final` fields (a plain field initializer cannot call it).
+/// Use it in `late final` fields (a plain field initializer cannot call it);
+/// start effects with `effect(...)` in `initState`.
 mixin OwnsSignals<W extends StatefulWidget> on State<W> {
   final Owned _owned = Owned();
 
@@ -200,6 +201,34 @@ mixin OwnsSignals<W extends StatefulWidget> on State<W> {
     String? label,
   }) =>
       own(Signal<T>(value, equals: equals, label: label));
+
+  /// Starts an [Effect] on [sources] and owns it, like [own]: it stops when
+  /// this `State` is disposed, before the signals declared earlier. It is
+  /// `own(Effect(sources, run, ...))` without the constructor.
+  ///
+  /// Call it from `initState`, not from a
+  /// `late final` field: a late field only runs when something reads it, so
+  /// the effect might never start.
+  ///
+  /// ```dart
+  /// @override
+  /// void initState() {
+  ///   super.initState();
+  ///   effect([filter], _reload, immediate: true, label: 'list');
+  /// }
+  /// ```
+  ///
+  /// [run] is not awaited: if it starts async work, wrap it in `unawaited` and
+  /// handle that work's errors inside it.
+  Effect effect(
+    List<Listenable> sources,
+    VoidCallback run, {
+    bool immediate = false,
+    void Function(Object error, StackTrace stackTrace)? onError,
+    String? label,
+  }) =>
+      own(Effect(sources, run,
+          immediate: immediate, onError: onError, label: label));
 
   @override
   void dispose() {

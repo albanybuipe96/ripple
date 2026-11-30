@@ -80,6 +80,9 @@ interface), `SignalSet`, `ObserverLayout`, `ObserverAll`, `AsyncSignal`,
 - `Observer.async(asyncSignal, data:, loading:, error:)`.
 
 ### 2.3b Effects
+- `ViewModel.effect(sources, run, ...)` / `OwnsSignals.effect(...)`: an
+  `Effect` owned by the ViewModel or `State`, stopped with it. Call it from the
+  constructor or `initState`, not a `late final` field.
 - `Effect(signals, (…) { ... })`: runs a side effect when the given signals
   change (logging, saving, navigation). Returns a handle with `dispose()`; the
   `State` mixin disposes it with the widget. Same cost rules as everything else.
