@@ -9,6 +9,17 @@ class _Vm extends ViewModel {
 
   final seen = <int>[];
   late final count = signal(0);
+  late final doubled = computed([count], () => count.value * 2);
+  late final parity = computed(
+    [count],
+    () => count.value.isEven,
+    label: 'parity',
+  );
+  late final shown = computed<List<int>>(
+    [count],
+    () => [count.value ~/ 10],
+    equals: (a, b) => a.first == b.first,
+  );
   late final name = signal('Ada', label: 'name');
   late final picked = signal<int?>(null);
 }
@@ -33,6 +44,7 @@ class _Host extends StatefulWidget {
 
 class _HostState extends State<_Host> with OwnsSignals<_Host> {
   late final count = signal(1);
+  late final tripled = computed([count], () => count.value * 3);
   late final items = signal<List<int>>(
     [],
     equals: (a, b) => a.length == b.length,
@@ -106,5 +118,46 @@ void main() {
     expect(state.seen, [1, 4]);
     await t.pumpWidget(const SizedBox());
     expect(state.seen, [1, 4]);
+  });
+
+  test('ViewModel.computed follows its sources', () {
+    final vm = _Vm();
+    expect(vm.doubled.value, 0);
+    vm.count.value = 4;
+    expect(vm.doubled.value, 8);
+    expect(vm.parity.label, 'parity');
+    vm.dispose();
+  });
+
+  test('ViewModel.computed notifies only when the result changes', () {
+    final vm = _Vm();
+    var notified = 0;
+    vm.parity.value;
+    vm.parity.addListener(() => notified++);
+    vm.count.value = 1; // odd: changed
+    vm.count.value = 3; // still odd: not changed
+    vm.count.value = 4; // even: changed
+    expect(notified, 2);
+    vm.dispose();
+  });
+
+  test('ViewModel.computed uses equals to skip a same-content result', () {
+    final vm = _Vm();
+    var notified = 0;
+    vm.shown.value;
+    vm.shown.addListener(() => notified++);
+    vm.count.value = 3; // 0
+    vm.count.value = 7; // 0 again, a new list
+    vm.count.value = 12; // 1
+    expect(notified, 1);
+    vm.dispose();
+  });
+
+  testWidgets('OwnsSignals.computed follows its sources', (t) async {
+    late _HostState state;
+    await t.pumpWidget(_Host((s) => state = s));
+    expect(state.tripled.value, 3);
+    state.count.value = 5;
+    expect(state.tripled.value, 15);
   });
 }
