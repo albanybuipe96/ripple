@@ -96,6 +96,12 @@ reruns when it changes, like `StatefulBuilder`; put static parts in `child`.
 In an existing `State`, mix in `OwnsSignals` and write
 `late final open = own(Signal(false));`.
 
+Make a derived value with `computed(sources, compute, equals: ...)`; it is
+lazy and disposed with its owner, so `late final` is fine. Start a side
+effect that stops with its owner with `effect(...)`: in a
+ViewModel's constructor, or in `initState`:
+`effect([filter], _reload, immediate: true)`.
+
 ## ViewModels
 
 Keep a screen's state and the code that changes it out of the widgets:
