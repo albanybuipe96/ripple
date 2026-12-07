@@ -221,6 +221,60 @@ global on the plain path) and the milestones. Notifications are batched only
 when you ask (`Batch.run`); derived values are computed when read and cached by
 version, and listen to their sources only while something listens to them.
 
+## Text fields
+
+`TextSignal` is a `Signal<String>` that also owns the `TextEditingController`.
+Typing changes the signal; setting the signal changes the field. A complete
+screen:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:ripple/ripple.dart';
+
+class GreetingScreen extends StatefulWidget {
+  const GreetingScreen({super.key});
+
+  @override
+  State<GreetingScreen> createState() => _GreetingScreenState();
+}
+
+class _GreetingScreenState extends State<GreetingScreen>
+    with OwnsSignals<GreetingScreen> {
+  // Disposed with this State, and so is its controller.
+  late final name = own(TextSignal('Ada'));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Greeting')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            // The field and the signal share one value.
+            TextField(
+              controller: name.controller,
+              decoration: const InputDecoration(labelText: 'Your name'),
+            ),
+            const SizedBox(height: 16),
+            // Rebuilds on every keystroke, and only this Text.
+            Observer<String>(
+              signal: name,
+              builder: (context, value, child) => Text('Hello, $value!'),
+            ),
+            // Setting the value updates the field and moves the cursor to the end.
+            TextButton(
+              onPressed: () => name.value = '',
+              child: const Text('Clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+```
+
 ## Forms and undo
 
 | Piece                   | What it gives you                                                                                  |
