@@ -22,20 +22,15 @@ dependencies:
 ## The basics
 
 ```dart
-
 final count = Signal(0);
 
 // Show it. Only this widget is built again when `count` changes.
-Observer<int>
-(
-signal: count,
-builder: (context, value, child) => Text('$value'),
+Observer<int>(
+  signal: count,
+  builder: (context, value, child) => Text('$value'),
 )
 
-count
-.
-value
-++; // or count.update((n) => n + 1)
+count.value++; // or count.update((n) => n + 1)
 ```
 
 * Setting a value equal to the current one does nothing.
@@ -81,13 +76,12 @@ platform folders.
 For a toggle, a counter or a selected tab, skip the `StatefulWidget`:
 
 ```dart
-Local<bool>
-(
-initial: false,
-builder: (context, open, child) => Column(children: [
-TextButton(onPressed: open.toggle, child: const Text('Details')),
-if (open.value) const Details(),
-]),
+Local<bool>(
+  initial: false,
+  builder: (context, open, child) => Column(children: [
+    TextButton(onPressed: open.toggle, child: const Text('Details')),
+    if (open.value) const Details(),
+  ]),
 )
 ```
 
@@ -127,11 +121,9 @@ class ProfileViewModel extends ViewModel {
   }
 }
 
-ViewModelScope<ProfileViewModel>
-(
-create: () => ProfileViewModel(api),
-builder: (context, vm) => ProfileView(vm)
-,
+ViewModelScope<ProfileViewModel>(
+  create: () => ProfileViewModel(api),
+  builder: (context, vm) => ProfileView(vm),
 )
 ```
 
@@ -149,13 +141,11 @@ the same ViewModel for the scope's life.
 ## Collections
 
 ```dart
-
 final rows = SignalList<int>(List.filled(1000, 0));
 
-Observer<int?>
-(
-signal: rows.at(i), // hears only about row i
-builder: (_, v, __) => Text('$v'),
+Observer<int?>(
+  signal: rows.at(i), // hears only about row i
+  builder: (_, v, __) => Text('$v'),
 )
 
 rows.update(500, (n) => n + 1); // tells row 500 only
