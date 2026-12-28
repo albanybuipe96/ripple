@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ripple/ripple.dart';
 
@@ -129,6 +130,32 @@ void main() {
       signal.dispose();
     },
   );
+
+  test('an onError that throws does not stop later saves', () async {
+    final reported = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = previous);
+
+    final store = RetryStore();
+    final signal = make(
+      store,
+      onError: (_, __) => throw StateError('handler failed'),
+    );
+    await signal.ready;
+    signal.value = 4;
+    await signal.flush();
+    expect(reported, hasLength(1));
+    expect(reported.single.library, 'ripple');
+
+    store.fail = false;
+    signal.value = 5;
+    await signal.flush();
+    expect(store.snapshot['n'], '5');
+    store.changeExternally('n', '6');
+    expect(signal.value, 6);
+    signal.dispose();
+  });
 }
 
 class RetryStore extends MemoryStore {

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../signal.dart';
 import 'codecs.dart';
 import 'store.dart';
@@ -116,7 +118,7 @@ class PersistedSignal<T> extends Signal<T> {
       _watching = store.watch(key)?.listen(_external);
       if (version == 0 && text != null) _apply(text);
     } catch (error, stackTrace) {
-      onError?.call(error, stackTrace);
+      _report(error, stackTrace);
     }
   }
 
@@ -132,7 +134,7 @@ class PersistedSignal<T> extends Signal<T> {
         endTransition();
       }
     } catch (error, stackTrace) {
-      onError?.call(error, stackTrace);
+      _report(error, stackTrace);
     }
   }
 
@@ -145,6 +147,23 @@ class PersistedSignal<T> extends Signal<T> {
       return;
     }
     _apply(text);
+  }
+
+  /// Tells [onError]. If that throws too, the new error is reported and goes no
+  /// further: it must not break the chain of queued writes.
+  void _report(Object error, StackTrace stackTrace) {
+    try {
+      onError?.call(error, stackTrace);
+    } catch (handlerError, handlerStackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: handlerError,
+          stack: handlerStackTrace,
+          library: 'ripple',
+          context: ErrorDescription('while running a PersistedSignal onError'),
+        ),
+      );
+    }
   }
 
   bool get _hasLocalChanges =>
@@ -174,7 +193,7 @@ class PersistedSignal<T> extends Signal<T> {
       try {
         text = encode(value);
       } catch (error, stackTrace) {
-        onError?.call(error, stackTrace);
+        _report(error, stackTrace);
         return _writing;
       }
       final write = _PendingWrite(text, version);
@@ -186,7 +205,7 @@ class PersistedSignal<T> extends Signal<T> {
           _savedVersion = write.version;
         } catch (error, stackTrace) {
           // No successful revision is recorded, so flush() can retry.
-          onError?.call(error, stackTrace);
+          _report(error, stackTrace);
         } finally {
           _pendingWrites.remove(write);
         }
