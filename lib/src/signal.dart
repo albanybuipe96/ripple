@@ -29,13 +29,29 @@ abstract class BatchedNotifier extends ChangeNotifier {
   @protected
   void changed() {
     _version++;
-    if (Batch._depth == 0) {
+    if (Batch._depth == 0 && !Batch._flushing) {
       notifyListeners();
     } else if (!_queued) {
       _queued = true;
       Batch._pending.add(this);
     }
   }
+
+  /// Starts a synchronous transition whose notifications wait for its end.
+  /// Pair with [endTransition] in a finally block. Nested transitions join
+  /// the surrounding batch without allocating a callback.
+  @protected
+  void beginTransition() => Batch._depth++;
+
+  /// Ends the transition started by [beginTransition].
+  @protected
+  void endTransition() {
+    if (--Batch._depth == 0) Batch._flush();
+  }
+
+  /// Advances the version without notifying. Used to validate dormant views.
+  @protected
+  void advanceVersion() => _version++;
 
   void _flush() {
     if (!_queued || _disposed) return;
@@ -144,26 +160,30 @@ abstract final class Batch {
   }
 
   static void _flush() {
-    if (_pending.isEmpty) return;
-    // Listeners may start batches of their own: work on a copy.
-    final list = List<BatchedNotifier>.of(_pending);
-    _pending.clear();
+    if (_flushing || _pending.isEmpty) return;
     _flushing = true;
+    var signals = 0;
+    var effects = 0;
+    var nextEffect = 0;
     try {
-      for (final signal in list) {
-        signal._flush();
+      // Drain notifications before each effect. Reentrant batches append to
+      // these queues; they never recursively flush or reset the outer state.
+      while (_pending.isNotEmpty || nextEffect < _effects.length) {
+        for (var i = 0; i < _pending.length; i++) {
+          signals++;
+          _pending[i]._flush();
+        }
+        _pending.clear();
+        if (nextEffect < _effects.length) {
+          effects++;
+          _effects[nextEffect++]._run();
+        }
       }
     } finally {
       _flushing = false;
+      _effects.clear();
     }
-    final effects = List<Effect>.of(_effects);
-    _effects.clear();
-    for (final effect in effects) {
-      effect._run();
-    }
-    if (kDebugMode) {
-      Ripple.observer?.onBatch(list.length, effects.length);
-    }
+    if (kDebugMode) Ripple.observer?.onBatch(signals, effects);
   }
 }
 

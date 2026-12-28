@@ -72,10 +72,15 @@ class HistorySignal<T> extends Signal<T> {
       super.value = next;
       return;
     }
-    final before = super.value;
-    final version = this.version;
-    super.value = next;
-    if (this.version != version) _record(before);
+    beginTransition();
+    try {
+      final before = super.value;
+      final version = this.version;
+      super.value = next;
+      if (this.version != version) _record(before);
+    } finally {
+      endTransition();
+    }
   }
 
   void _record(T before) {
@@ -110,11 +115,13 @@ class HistorySignal<T> extends Signal<T> {
     }
     _inGroup = true;
     _groupStarted = false;
+    beginTransition();
     try {
-      Batch.run(body);
+      body();
     } finally {
       _inGroup = false;
       _boundary = true;
+      endTransition();
     }
   }
 
@@ -141,22 +148,29 @@ class HistorySignal<T> extends Signal<T> {
   }
 
   void _apply(T target) {
+    beginTransition();
     _applying = true;
     try {
       super.value = target;
+      _boundary = true;
+      _flags();
     } finally {
       _applying = false;
+      endTransition();
     }
-    _boundary = true;
-    _flags();
   }
 
   /// Forgets all steps; the current value stays.
   void clearHistory() {
-    _undo.clear();
-    _redo.clear();
-    _boundary = true;
-    _flags();
+    beginTransition();
+    try {
+      _undo.clear();
+      _redo.clear();
+      _boundary = true;
+      _flags();
+    } finally {
+      endTransition();
+    }
   }
 
   void _flags() {

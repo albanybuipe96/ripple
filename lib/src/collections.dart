@@ -8,71 +8,108 @@ import 'signal.dart';
 /// Holds its owner's registry entry only while something listens, so
 /// forgotten watchers do not pile up.
 class _Item<K, V> extends BatchedNotifier implements ReadSignal<V> {
-  _Item(this._owner, this._key, this._read) : _last = _read();
+  _Item(this._owner, this._key, this._read)
+      : _last = _read(),
+        _ownerVersion = _owner._source.version;
 
   final _Watchers<K, V> _owner;
   final K _key;
   final V Function() _read;
   V _last;
+  int _ownerVersion;
 
   @override
   V get value => _read();
 
-  /// Announces a change only if the slot now holds something different.
+  @override
+  int get version {
+    _syncDormant();
+    return super.version;
+  }
+
+  void _syncDormant() {
+    if (hasListeners) return;
+    final nextVersion = _owner._source.version;
+    if (nextVersion == _ownerVersion) return;
+    _ownerVersion = nextVersion;
+    _last = _read();
+    // A dormant item has no registry entry. Conservatively invalidate on any
+    // owner edit, including touch() on a mutable value that still compares ==.
+    advanceVersion();
+  }
+
   void check() {
+    _ownerVersion = _owner._source.version;
     final next = _read();
     if (next == _last) return;
     _last = next;
     changed();
   }
 
-  /// Announces a change although the value is `==` (it was changed in place).
   void force() {
+    _ownerVersion = _owner._source.version;
     _last = _read();
     changed();
   }
 
   @override
   void addListener(void Function() listener) {
+    _syncDormant();
+    final first = !hasListeners;
     super.addListener(listener);
-    _owner._byKey.putIfAbsent(_key, () => this);
+    if (first) (_owner._byKey[_key] ??= <_Item<K, V>>{}).add(this);
   }
 
   @override
   void removeListener(void Function() listener) {
     super.removeListener(listener);
-    if (!hasListeners && identical(_owner._byKey[_key], this)) {
-      _owner._byKey.remove(_key);
-    }
+    if (hasListeners) return;
+    final items = _owner._byKey[_key];
+    items?.remove(this);
+    if (items != null && items.isEmpty) _owner._byKey.remove(_key);
   }
 }
 
-/// The slots of one collection that are being watched, by key.
-///
-/// A single edit looks up one entry, so telling the one watcher costs the same
-/// with 10 watchers or 10,000.
+/// Only actively listened-to items occupy the registry. More than one handle
+/// can be active for a key when an older, detached handle is reused.
 class _Watchers<K, V> {
-  final Map<K, _Item<K, V>> _byKey = <K, _Item<K, V>>{};
+  _Watchers(this._source);
+
+  final BatchedNotifier _source;
+  final Map<K, Set<_Item<K, V>>> _byKey = <K, Set<_Item<K, V>>>{};
 
   ReadSignal<V> of(K key, V Function() read) =>
-      _byKey[key] ??= _Item<K, V>(this, key, read);
+      _byKey[key]?.first ?? _Item<K, V>(this, key, read);
 
-  void check(K key) => _byKey[key]?.check();
-
-  void force(K key) => _byKey[key]?.force();
-
-  /// For edits that can move or remove many slots at once.
-  void checkAll() {
-    if (_byKey.isEmpty) return;
-    // Listeners may add or remove watchers while we go: work on a copy.
-    for (final item in List<_Item<K, V>>.of(_byKey.values)) {
+  void check(K key) {
+    final items = _byKey[key];
+    if (items == null) return;
+    for (final item in items) {
       item.check();
     }
   }
 
+  void force(K key) {
+    final items = _byKey[key];
+    if (items == null) return;
+    for (final item in items) {
+      item.force();
+    }
+  }
+
+  void checkAll() {
+    for (final items in _byKey.values) {
+      for (final item in items) {
+        item.check();
+      }
+    }
+  }
+
   void dispose() {
-    for (final item in List<_Item<K, V>>.of(_byKey.values)) {
-      item.dispose();
+    for (final items in _byKey.values) {
+      for (final item in items) {
+        item.dispose();
+      }
     }
     _byKey.clear();
   }
@@ -96,7 +133,7 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
 
   final List<T> _items;
   late final UnmodifiableListView<T> _view = UnmodifiableListView<T>(_items);
-  final _Watchers<int, T?> _watch = _Watchers<int, T?>();
+  late final _Watchers<int, T?> _watch = _Watchers<int, T?>(this);
   Computed<int>? _length;
   Computed<bool>? _empty;
 
@@ -121,8 +158,7 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
   void operator []=(int index, T item) {
     if (_items[index] == item) return;
     _items[index] = item;
-    changed();
-    _watch.check(index);
+    _changedAt(index);
   }
 
   /// Replaces the item at [index] with a function of it.
@@ -132,15 +168,13 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
   /// Announces that the item at [index] was changed in place (for example a
   /// mutable object), which `==` cannot show.
   void touch(int index) {
-    changed();
-    _watch.force(index);
+    _changedAt(index, force: true);
   }
 
   /// Adds [item] at the end.
   void add(T item) {
     _items.add(item);
-    changed();
-    _watch.check(_items.length - 1);
+    _changedAt(_items.length - 1);
   }
 
   /// Adds all of [items] at the end, as one change.
@@ -148,9 +182,14 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
     final before = _items.length;
     _items.addAll(items);
     if (_items.length == before) return;
-    changed();
-    for (var i = before; i < _items.length; i++) {
-      _watch.check(i);
+    beginTransition();
+    try {
+      changed();
+      for (var i = before; i < _items.length; i++) {
+        _watch.check(i);
+      }
+    } finally {
+      endTransition();
     }
   }
 
@@ -170,8 +209,7 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
   /// Removes and returns the last item.
   T removeLast() {
     final removed = _items.removeLast();
-    changed();
-    _watch.check(_items.length);
+    _changedAt(_items.length);
     return removed;
   }
 
@@ -211,16 +249,35 @@ class SignalList<T> extends BatchedNotifier implements ReadSignal<List<T>> {
     _shifted();
   }
 
+  void _changedAt(int index, {bool force = false}) {
+    beginTransition();
+    try {
+      changed();
+      if (force) {
+        _watch.force(index);
+      } else {
+        _watch.check(index);
+      }
+    } finally {
+      endTransition();
+    }
+  }
+
   void _shifted() {
-    changed();
-    _watch.checkAll();
+    beginTransition();
+    try {
+      changed();
+      _watch.checkAll();
+    } finally {
+      endTransition();
+    }
   }
 
   /// Watches the item at [index]: its value is `null` while the list is
   /// shorter than that. Listeners hear about it only when that item changes.
   ///
-  /// Call it again for a fresh watcher once the old one has lost its last
-  /// listener.
+  /// Handles remain valid after losing their last listener. Unobserved
+  /// handles hold no entry in the collection's watcher registry.
   ReadSignal<T?> at(int index) =>
       _watch.of(index, () => index < _items.length ? _items[index] : null);
 
@@ -257,7 +314,7 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
 
   final Map<K, V> _map;
   late final UnmodifiableMapView<K, V> _view = UnmodifiableMapView<K, V>(_map);
-  final _Watchers<K, V?> _watch = _Watchers<K, V?>();
+  late final _Watchers<K, V?> _watch = _Watchers<K, V?>(this);
   Computed<int>? _length;
 
   /// A read-only view of the entries. The same object every time.
@@ -286,8 +343,7 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
   void operator []=(K key, V item) {
     if (_map.containsKey(key) && _map[key] == item) return;
     _map[key] = item;
-    changed();
-    _watch.check(key);
+    _changedKey(key);
   }
 
   /// Sets [key] from its current value (null when absent).
@@ -296,8 +352,7 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
 
   /// Announces that the value at [key] was changed in place.
   void touch(K key) {
-    changed();
-    _watch.force(key);
+    _changedKey(key, force: true);
   }
 
   /// Sets [key] to [item] only if it is absent; returns the value it has.
@@ -312,8 +367,7 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
   V? remove(Object? key) {
     if (!_map.containsKey(key)) return null;
     final removed = _map.remove(key);
-    changed();
-    _watch.check(key as K);
+    _changedKey(key as K);
     return removed;
   }
 
@@ -328,9 +382,14 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
       any = true;
     }
     if (!any) return;
-    changed();
-    for (final key in other.keys) {
-      _watch.check(key);
+    beginTransition();
+    try {
+      changed();
+      for (final key in other.keys) {
+        _watch.check(key);
+      }
+    } finally {
+      endTransition();
     }
   }
 
@@ -357,15 +416,34 @@ class SignalMap<K, V> extends BatchedNotifier implements ReadSignal<Map<K, V>> {
     _shifted();
   }
 
+  void _changedKey(K key, {bool force = false}) {
+    beginTransition();
+    try {
+      changed();
+      if (force) {
+        _watch.force(key);
+      } else {
+        _watch.check(key);
+      }
+    } finally {
+      endTransition();
+    }
+  }
+
   void _shifted() {
-    changed();
-    _watch.checkAll();
+    beginTransition();
+    try {
+      changed();
+      _watch.checkAll();
+    } finally {
+      endTransition();
+    }
   }
 
   /// Watches one key: its value is `null` while the key is absent.
   ///
-  /// Call it again for a fresh watcher once the old one has lost its last
-  /// listener.
+  /// Handles remain valid after losing their last listener. Unobserved
+  /// handles hold no entry in the collection's watcher registry.
   ReadSignal<V?> at(K key) => _watch.of(key, () => _map[key]);
 
   /// The number of entries as a value that notifies only when it changes.
@@ -393,7 +471,7 @@ class SignalSet<T> extends BatchedNotifier implements ReadSignal<Set<T>> {
 
   final Set<T> _set;
   late final UnmodifiableSetView<T> _view = UnmodifiableSetView<T>(_set);
-  final _Watchers<T, bool> _watch = _Watchers<T, bool>();
+  late final _Watchers<T, bool> _watch = _Watchers<T, bool>(this);
   Computed<int>? _length;
 
   /// A read-only view of the items. The same object every time.
@@ -412,8 +490,7 @@ class SignalSet<T> extends BatchedNotifier implements ReadSignal<Set<T>> {
   /// Adds [item]; returns whether it was new.
   bool add(T item) {
     if (!_set.add(item)) return false;
-    changed();
-    _watch.check(item);
+    _changedItem(item);
     return true;
   }
 
@@ -424,15 +501,19 @@ class SignalSet<T> extends BatchedNotifier implements ReadSignal<Set<T>> {
       if (_set.add(item)) added.add(item);
     }
     if (added.isEmpty) return;
-    changed();
-    added.forEach(_watch.check);
+    beginTransition();
+    try {
+      changed();
+      added.forEach(_watch.check);
+    } finally {
+      endTransition();
+    }
   }
 
   /// Removes [item]; returns whether it was there.
   bool remove(Object? item) {
     if (!_set.remove(item)) return false;
-    changed();
-    _watch.check(item as T);
+    _changedItem(item as T);
     return true;
   }
 
@@ -457,15 +538,30 @@ class SignalSet<T> extends BatchedNotifier implements ReadSignal<Set<T>> {
     _shifted();
   }
 
+  void _changedItem(T item) {
+    beginTransition();
+    try {
+      changed();
+      _watch.check(item);
+    } finally {
+      endTransition();
+    }
+  }
+
   void _shifted() {
-    changed();
-    _watch.checkAll();
+    beginTransition();
+    try {
+      changed();
+      _watch.checkAll();
+    } finally {
+      endTransition();
+    }
   }
 
   /// Watches whether [item] is in the set.
   ///
-  /// Call it again for a fresh watcher once the old one has lost its last
-  /// listener.
+  /// Handles remain valid after losing their last listener. Unobserved
+  /// handles hold no entry in the collection's watcher registry.
   ReadSignal<bool> has(T item) => _watch.of(item, () => _set.contains(item));
 
   /// The number of items as a value that notifies only when it changes.
