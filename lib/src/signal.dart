@@ -29,13 +29,29 @@ abstract class BatchedNotifier extends ChangeNotifier {
   @protected
   void changed() {
     _version++;
-    if (Batch._depth == 0) {
+    if (Batch._depth == 0 && !Batch._flushing) {
       notifyListeners();
     } else if (!_queued) {
       _queued = true;
       Batch._pending.add(this);
     }
   }
+
+  /// Starts a synchronous transition whose notifications wait for its end.
+  /// Pair with [endTransition] in a finally block. Nested transitions join
+  /// the surrounding batch without allocating a callback.
+  @protected
+  void beginTransition() => Batch._depth++;
+
+  /// Ends the transition started by [beginTransition].
+  @protected
+  void endTransition() {
+    if (--Batch._depth == 0) Batch._flush();
+  }
+
+  /// Advances the version without notifying. Used to validate dormant views.
+  @protected
+  void advanceVersion() => _version++;
 
   void _flush() {
     if (!_queued || _disposed) return;
@@ -143,27 +159,82 @@ abstract final class Batch {
     }
   }
 
+  /// How many times one flush may be extended by its own listeners or effects
+  /// before ripple decides that it will never settle.
+  static const int _maxRounds = 100;
+
   static void _flush() {
-    if (_pending.isEmpty) return;
-    // Listeners may start batches of their own: work on a copy.
-    final list = List<BatchedNotifier>.of(_pending);
-    _pending.clear();
+    if (_flushing || _pending.isEmpty) return;
     _flushing = true;
+    var signals = 0;
+    var effects = 0;
+    var nextEffect = 0;
+    var rounds = 0;
+    var roundEnd = 0;
     try {
-      for (final signal in list) {
-        signal._flush();
+      // Drain notifications before each effect. Reentrant batches append to
+      // these queues; they never recursively flush or reset the outer state.
+      while (_pending.isNotEmpty || nextEffect < _effects.length) {
+        signals += _notifyPending();
+        if (nextEffect == _effects.length) break;
+        if (nextEffect == roundEnd) {
+          // Everything queued by the round before has run.
+          if (++rounds > _maxRounds) {
+            final effect = _effects[nextEffect];
+            _reportEndless(Ripple.nameOf(effect, effect.label), 'effects');
+            break;
+          }
+          roundEnd = _effects.length;
+        }
+        effects++;
+        _effects[nextEffect++]._run();
       }
     } finally {
       _flushing = false;
+      // An effect left marked as queued would never be queued again.
+      for (var i = nextEffect; i < _effects.length; i++) {
+        _effects[i]._queued = false;
+      }
+      _effects.clear();
     }
-    final effects = List<Effect>.of(_effects);
-    _effects.clear();
-    for (final effect in effects) {
-      effect._run();
+    if (kDebugMode) Ripple.observer?.onBatch(signals, effects);
+  }
+
+  /// Tells the listeners of every pending signal, including signals that
+  /// change meanwhile. Returns how many signals were announced.
+  static int _notifyPending() {
+    var next = 0;
+    var rounds = 0;
+    var roundEnd = 0;
+    while (next < _pending.length) {
+      if (next == roundEnd) {
+        if (++rounds > _maxRounds) {
+          _reportEndless(Tracking.describe(_pending[next]), 'listeners');
+          for (var i = next; i < _pending.length; i++) {
+            _pending[i]._queued = false;
+          }
+          break;
+        }
+        roundEnd = _pending.length;
+      }
+      _pending[next++]._flush();
     }
-    if (kDebugMode) {
-      Ripple.observer?.onBatch(list.length, effects.length);
-    }
+    _pending.clear();
+    return next;
+  }
+
+  static void _reportEndless(String name, String kind) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: FlutterError(
+          'A batch did not settle after $_maxRounds rounds, so ripple stopped '
+          'it at $name. Its $kind keep changing something that runs them '
+          'again. Change a source only when its value needs to be different.',
+        ),
+        library: 'ripple',
+        context: ErrorDescription('while finishing a Batch'),
+      ),
+    );
   }
 }
 

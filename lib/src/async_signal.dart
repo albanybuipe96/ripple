@@ -274,12 +274,21 @@ class AsyncAction<T> extends AsyncSignal<T> {
   Future<AsyncState<T>> run() {
     final running = _inFlight;
     if (running != null) return running;
-    final done = reload().then((_) {
+    final completion = Completer<AsyncState<T>>();
+    _inFlight = completion.future;
+    unawaited(_completeRun(completion));
+    return completion.future;
+  }
+
+  Future<void> _completeRun(Completer<AsyncState<T>> completion) async {
+    try {
+      await reload();
       _inFlight = null;
-      return value;
-    });
-    _inFlight = done;
-    return done;
+      completion.complete(value);
+    } catch (error, stackTrace) {
+      _inFlight = null;
+      completion.completeError(error, stackTrace);
+    }
   }
 
   /// Goes back to idle and forgets the last result and error. A run that is
